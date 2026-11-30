@@ -259,7 +259,7 @@ function xpert(x,y,face,sc,pal,o){
   g.restore();
 }
 let XP=store.get('dv_xp','0')==='1',secretT=0,secretN=0,codeBuf='';
-let CR=false,CRN=0,convs=[],CRHERO=store.get('dv_crhero','tech')==='volt'?'volt':'tech',heroSel=1;const CRW=String.fromCharCode(...[84,69,66,90,71,82,67].map(c=>c^23)),isCr=()=>stage===CRI,isSec=()=>!!(STAGES[stage]&&STAGES[stage].secret),SK=()=>STAGES[stage]&&STAGES[stage].kit,isTech=()=>isSec()&&!XP&&CRHERO==='tech',lobK=()=>{const k=SK();return k?k.lob():null},
+let CR=false,CRN=0,convs=[],CRHERO='volt',heroSel=0;const CRW=String.fromCharCode(...[84,69,66,90,71,82,67].map(c=>c^23)),isCr=()=>stage===CRI,isSec=()=>!!(STAGES[stage]&&STAGES[stage].secret),SK=()=>STAGES[stage]&&STAGES[stage].kit,isTech=()=>isSec()&&!XP&&CRHERO==='tech',lobK=()=>{const k=SK();return k?k.lob():null},
   TIW=String.fromCharCode(...[67,94,84,88].map(c=>c^23));
 const SEC=[84,88,69,82,78],secOK=s=>s.length===SEC.length&&SEC.every((c,i)=>(s.charCodeAt(i)^23)===c);
 const XPSAY=['ACTUALLY...','WRONG WAY!',"I'D DO IT DIFFERENTLY",'IN MY INDUSTRY...','LET ME EXPLAIN','HAVE YOU TRIED...?','TECHNICALLY...','I READ ABOUT THIS'];
@@ -1003,11 +1003,11 @@ function update(){
     const was=sel;if(JP.left)sel=Math.max(0,sel-1);if(JP.right)sel=Math.min(MODES.length-1,sel+1);
     let go=JP.start||JP.jump||JP.fire;if(tapPick>=0){if(tapPick===sel)go=true;else sel=tapPick;tapPick=-1}
     if(sel!==was)beep(520+sel*120,.06,'square',.04);
-    if(go){setMode(MODES[sel]);audio();if(CR){SFX.get();heroSel=CRHERO==='volt'?0:1;tapPick=-1;state='hero'}else{SFX.start();newGame()}}
+    if(go){setMode(MODES[sel]);audio();if(CR){SFX.get();heroSel=0;tapPick=-1;state='hero'}else{SFX.start();newGame()}}
     return}
   if(state==='hero'){camX+=.5;const was=heroSel;if(JP.left)heroSel=0;if(JP.right)heroSel=1;
     let go=JP.start||JP.jump||JP.fire;if(tapPick>=0){if(tapPick===heroSel)go=true;else heroSel=tapPick;tapPick=-1}
-    if(heroSel!==was)beep(520+heroSel*200,.06,'square',.04);if(go){CRHERO=heroSel?'tech':'volt';store.set('dv_crhero',CRHERO);audio();SFX.start();newGame()}return}
+    if(heroSel!==was)beep(520+heroSel*200,.06,'square',.04);if(go){CRHERO=heroSel?'tech':'volt';audio();SFX.start();newGame()}return}
   if(state==='cut'){if(JP.start||JP.jump||JP.fire)endCut();return}
   if(state==='card'){cardT++;if(cardVid){if(cardT>30&&(JP.start||JP.jump||JP.fire))endCut();return}if(cardT>200||(cardT>30&&(JP.start||JP.jump||JP.fire)))state='play';return}
   if(state==='over'){overT--;
