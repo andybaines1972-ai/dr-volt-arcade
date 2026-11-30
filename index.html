@@ -538,6 +538,9 @@ cv.addEventListener('pointerdown',ev=>{cv.focus();audio();
   if(state==='select'){const r=cv.getBoundingClientRect(),px=(ev.clientX-r.left)/r.width*W,py=(ev.clientY-r.top)/r.height*H;
     for(let i=0;i<MODES.length;i++){const c=cardBox(i);if(px>=c.x&&px<c.x+c.w&&py>=c.y&&py<c.y+c.h){tapPick=i;return}}
     JP.start=1;return}
+  if(state==='bsite'){const r=cv.getBoundingClientRect(),px=(ev.clientX-r.left)/r.width*W,py=(ev.clientY-r.top)/r.height*H;
+    for(let i=0;i<BSITES.length;i++){const c=bsBox(i);if(px>=c.x&&px<c.x+c.w&&py>=c.y&&py<c.y+c.h){tapPick=i;return}}
+    JP.start=1;return}
   if(state!=='play')JP.start=1});
 document.getElementById('btn-start').addEventListener('click',()=>{audio();if(state==='play')setPause(!paused);else JP.start=1});
 const sndBtn=document.getElementById('btn-sound');
@@ -619,6 +622,79 @@ STAGES.push({name:'THE CRUMPET WORKS',secret:1,card:['BURWARTONS BAKERY, BURNLEY
 const TII=CRI+1;
 STAGES.push({name:'TICO TILE WORKS',secret:1,acc:'#3fc1c0',card:['TICO TILE WORKS, COVENTRY. NIGHT SHIFT.','THE LINE IS DOWN. CALL MAINTENANCE.',"D'EEEK IS THROWING FLOOR TILES."],vcard:['TICO TILE WORKS, COVENTRY. NIGHT SHIFT.','THE LINE IS DOWN. CALL DR. VOLT.',"D'EEEK IS THROWING FLOOR TILES."],xcard:['HAS OPINIONS ON GROUT.','WOULD LAY IT ALL IN HERRINGBONE.'],
   sky:['#081012','#12201f','#1d3433'],far:'#0a1416',mid:'#12201f',near:'#1d3433',win:'#3fc1c0',gtop:'#cfc8ba',gmid:'#9e978a',gfill:'#1e2326',pit:'#0c0f12',boss:"D'EEEK",th:11,bk:'deeek',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],tr:1.122,df:.32,lvl:5,len:5400});
+/* ---------- bakery site picker: the crumpet level can be set at any of the real bakery towns ---------- */
+const BSITES=[['bolton','BOLTON'],['wednesbury','WEDNESBURY'],['burnley','BURNLEY'],['wakefield','WAKEFIELD'],['stockton','STOCKTON'],['newburn','NEWBURN'],['eastwood','EASTWOOD'],['lanark','BELLSHILL'],['enfield','ENFIELD']];
+let bSite=clamp(+store.get('dv_bsite','2'),0,BSITES.length-1),bsSel=bSite;if(isNaN(bSite))bSite=2;
+const bTown=()=>BSITES[bSite][1];
+function setBSite(i){bSite=i;store.set('dv_bsite',''+i);const S=STAGES[CRI];S.card[0]=S.vcard[0]='BURWARTONS BAKERY, '+bTown()+'. 4 AM.'}
+setBSite(bSite);
+/* each site's landmark as a silhouette standing on (x,by); a=body colour, l=lit windows */
+function drawLandmark(id,x,by,sc,a,l){
+  g.save();g.translate(x,by);g.scale(sc,sc);
+  const F=(x0,y0,w,h,c)=>{g.fillStyle=c;g.fillRect(x0,y0,w,h)},
+    win=(x0,y0,cols,rows,dx,dy,seed)=>{for(let r=0;r<rows;r++)for(let q=0;q<cols;q++)if(hash(seed+r*7+q*13)<.5)F(x0+q*dx,y0+r*dy,3,4,l)},
+    hill=(cx,rw,rh)=>{g.fillStyle=a;g.beginPath();g.ellipse(cx,0,rw,rh,0,Math.PI,0);g.fill()},
+    spin=(cx,cy,r,n,sp)=>{g.strokeStyle=a;g.lineWidth=2;g.beginPath();for(let k=0;k<n;k++){const an=tick*sp+k*6.283/n;g.moveTo(cx,cy);g.lineTo(cx+Math.cos(an)*r,cy+Math.sin(an)*r)}g.stroke()};
+  switch(id){
+    case'bolton':/* town hall: portico, clock tower, cupola */
+      F(-64,-46,128,46,a);poly(a,[-30,-46,0,-62,30,-46]);for(let k=0;k<6;k++)F(-24+k*9.4,-44,2.4,26,'rgba(255,255,255,.07)');
+      F(-11,-118,22,72,a);F(-8,-136,16,18,a);g.fillStyle=a;g.beginPath();g.arc(0,-136,8,Math.PI,0);g.fill();F(-1,-158,2,14,a);
+      g.fillStyle=l;g.beginPath();g.arc(0,-104,5.5,0,7);g.fill();g.strokeStyle=a;g.lineWidth=1.2;g.beginPath();g.moveTo(0,-104);g.lineTo(0,-108);g.moveTo(0,-104);g.lineTo(3,-104);g.stroke();
+      win(-58,-38,4,3,7,10,3);win(32,-38,4,3,7,10,9);break;
+    case'wednesbury':/* the church on the hill */
+      hill(0,120,46);F(-30,-60,42,16,a);poly(a,[-32,-60,-9,-72,14,-60]);F(10,-80,14,36,a);poly(a,[9,-80,17,-112,25,-80]);
+      F(-24,-56,3,6,l);F(-14,-56,3,6,l);F(-4,-56,3,6,l);F(15,-72,3,6,l);break;
+    case'burnley':/* mill, chimneys, canal */
+      F(-80,-50,110,50,a);win(-74,-44,13,4,8,11,21);F(42,-150,11,150,a);F(40,-152,15,5,a);F(-96,-118,9,118,a);F(-98,-120,13,4,a);
+      F(-120,-4,240,4,'rgba(140,170,230,.25)');
+      if(!reduce)for(let k=0;k<3;k++){const t=(tick*.3+k*40)%120;g.fillStyle='rgba(180,195,230,'+(.16-t/900)+')';g.beginPath();g.arc(48+t*.4,-158-t*.5,4+t*.08,0,7);g.fill()}break;
+    case'wakefield':/* cathedral with the tall spire */
+      F(-70,-40,84,40,a);poly(a,[-72,-40,-28,-56,16,-40]);win(-64,-32,7,2,9,12,41);
+      F(14,-92,24,92,a);poly(a,[14,-92,26,-178,38,-92]);F(12,-98,3,8,a);F(35,-98,3,8,a);F(23,-80,5,10,l);break;
+    case'stockton':{/* the Infinity Bridge and its reflection */
+      F(-130,-22,260,22,'rgba(90,120,200,.25)');F(-120,-30,240,3,a);
+      g.strokeStyle=a;g.lineWidth=3;
+      g.beginPath();g.moveTo(-100,-30);g.quadraticCurveTo(-40,-104,20,-30);g.moveTo(20,-30);g.quadraticCurveTo(62,-76,104,-30);g.stroke();
+      g.lineWidth=1;g.beginPath();for(let k=1;k<10;k++){const t=k/10,xx=-100+120*t,yy=-30-(1-(2*t-1)**2)*37;g.moveTo(xx,yy);g.lineTo(xx,-30)}g.stroke();
+      g.strokeStyle='rgba(200,215,255,.25)';g.lineWidth=2;g.beginPath();g.moveTo(-100,-27);g.quadraticCurveTo(-40,30,20,-27);g.moveTo(20,-27);g.quadraticCurveTo(62,6,104,-27);g.stroke();
+      for(let k=0;k<6;k++)F(-110+k*44,-31,3,2,l);break}
+    case'newburn':/* hills, the Tyne and a truss bridge */
+      hill(-60,110,50);hill(80,90,38);F(-130,-14,260,14,'rgba(90,120,200,.28)');
+      F(-100,-34,200,4,a);F(-70,-34,6,22,a);F(64,-34,6,22,a);
+      g.strokeStyle=a;g.lineWidth=1.6;g.beginPath();for(let k=0;k<10;k++){const xx=-100+k*20;g.moveTo(xx,-34);g.lineTo(xx+10,-52);g.lineTo(xx+20,-34)}g.moveTo(-90,-52);g.lineTo(90,-52);g.stroke();
+      for(let k=0;k<8;k++)F(-96+k*26,-32,3,2,l);break;
+    case'eastwood':{/* pit headstock with the winding wheel, engine house */
+      F(-96,-40,54,40,a);poly(a,[-98,-40,-69,-54,-40,-40]);win(-90,-32,5,2,9,12,61);
+      g.strokeStyle=a;g.lineWidth=3;g.beginPath();g.moveTo(-14,0);g.lineTo(-10,-104);g.moveTo(14,0);g.lineTo(10,-104);g.moveTo(10,-104);g.lineTo(64,0);g.stroke();
+      g.lineWidth=1.4;g.beginPath();for(let k=0;k<5;k++){const yy=-14-k*20;g.moveTo(-13,yy);g.lineTo(13,yy-10);g.moveTo(13,yy);g.lineTo(-13,yy-10)}g.stroke();
+      g.lineWidth=2.4;g.beginPath();g.arc(0,-110,17,0,7);g.stroke();spin(0,-110,16,6,.01);F(-2,-112,4,4,l);break}
+    case'lanark':/* rolling hills and the wind turbines */
+      hill(-70,130,40);hill(90,110,56);
+      for(const[tx,th]of[[-90,64],[-30,78],[40,92],[100,70]]){F(tx-1.5,-th,3,th,a);spin(tx,-th,th*.34,3,.025+tx*.00003)}
+      for(let k=0;k<5;k++)F(-110+k*50,-8,3,3,l);break;
+    case'enfield':/* reservoir, pylons, the city far off */
+      F(-140,-10,280,10,'rgba(90,120,200,.3)');
+      for(const px of[-110,-40,30]){g.strokeStyle=a;g.lineWidth=1.6;g.beginPath();g.moveTo(px-12,-10);g.lineTo(px,-80);g.lineTo(px+12,-10);g.moveTo(px-14,-62);g.lineTo(px+14,-62);g.moveTo(px-10,-46);g.lineTo(px+10,-46);g.stroke()}
+      g.strokeStyle='rgba(160,180,230,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-124,-60);g.quadraticCurveTo(-75,-50,-26,-62);g.quadraticCurveTo(5,-52,44,-62);g.stroke();
+      F(66,-56,12,46,a);F(80,-74,10,64,a);poly(a,[94,-10,101,-104,108,-10]);F(112,-48,14,38,a);win(68,-50,2,4,5,9,71);win(113,-42,2,3,6,9,77);break;
+  }
+  g.restore();
+}
+function bsBox(i){return{x:24+(i%3)*148,y:40+((i/3)|0)*62,w:136,h:54}}
+function drawBSite(){
+  g.fillStyle='#120806';g.fillRect(0,0,W,H);
+  g.fillStyle='#24120a';for(let x=(-tick*.3)%24;x<W;x+=24)g.fillRect(x|0,0,1,H);for(let y=0;y<H;y+=24)g.fillRect(0,y,W,1);
+  otxt('WHICH BAKERY?',W/2,12,BAKED,16,'center');
+  for(let i=0;i<BSITES.length;i++){const c=bsBox(i),on=i===bsSel;
+    g.fillStyle=on?BAKED:'#4a2a1a';g.fillRect(c.x,c.y,c.w,c.h);g.fillStyle=on?'#2a140c':'#160a06';g.fillRect(c.x+2,c.y+2,c.w-4,c.h-4);
+    g.save();g.beginPath();g.rect(c.x+2,c.y+2,c.w-4,c.h-4);g.clip();
+    const sk=g.createLinearGradient(0,c.y,0,c.y+c.h);sk.addColorStop(0,'#0a1030');sk.addColorStop(1,on?'#ff9a4a':'#7a3a2a');g.fillStyle=sk;g.fillRect(c.x+2,c.y+2,c.w-4,c.h-16);
+    drawLandmark(BSITES[i][0],c.x+c.w/2,c.y+c.h-14,.3,on?'#1a0a14':'#20101a',on?'#ffd76a':'#8a6a4a');
+    g.fillStyle=on?BAKEDD:'#2a140c';g.fillRect(c.x+2,c.y+c.h-14,c.w-4,12);g.restore();
+    txt(BSITES[i][1],c.x+c.w/2,c.y+c.h-12,on?CREAM:C.dim,8,'center')}
+  otxt('SECRET LEVEL: '+STAGES[CRI].name,W/2,H-32,BAKED,8,'center');
+  if(tick%60<40)otxt('< > CHOOSE    START / '+kn('fire')+' TO PLAY',W/2,H-14,C.dim,8,'center');
+}
 /* ---------- side quests: three stars per stage (fuse, rescue all, the stage's own challenge) ---------- */
 const QCH=['nohit','speed','nostorm','zap','nopow','nohit','speed','nofall','nostorm','nodie'];
 const QNAME={nohit:['UNTOUCHABLE','BEAT THE BOSS WITHOUT LOSING A CELL'],speed:['AGAINST THE CLOCK','CLEAR THE STAGE IN UNDER '],nostorm:['NO STORM','CLEAR THE STAGE WITHOUT USING THE STORM'],
@@ -1008,7 +1084,10 @@ function update(){
     return}
   if(state==='hero'){camX+=.5;const was=heroSel;if(JP.left)heroSel=0;if(JP.right)heroSel=1;
     let go=JP.start||JP.jump||JP.fire;if(tapPick>=0){if(tapPick===heroSel)go=true;else heroSel=tapPick;tapPick=-1}
-    if(heroSel!==was)beep(520+heroSel*200,.06,'square',.04);if(go){CRHERO=heroSel?'tech':'volt';audio();SFX.start();newGame()}return}
+    if(heroSel!==was)beep(520+heroSel*200,.06,'square',.04);if(go){CRHERO=heroSel?'tech':'volt';audio();if(CR===CRI){SFX.get();bsSel=bSite;tapPick=-1;state='bsite'}else{SFX.start();newGame()}}return}
+  if(state==='bsite'){camX+=.5;const was=bsSel,n=BSITES.length;if(JP.left)bsSel=(bsSel+n-1)%n;if(JP.right)bsSel=(bsSel+1)%n;
+    let go=JP.start||JP.jump||JP.fire;if(tapPick>=0){if(tapPick===bsSel)go=true;else bsSel=tapPick;tapPick=-1}
+    if(bsSel!==was)beep(480+bsSel*40,.06,'square',.04);if(go){setBSite(bsSel);SFX.start();newGame()}return}
   if(state==='cut'){if(JP.start||JP.jump||JP.fire)endCut();return}
   if(state==='card'){cardT++;if(cardVid){if(cardT>30&&(JP.start||JP.jump||JP.fire))endCut();return}if(cardT>200||(cardT>30&&(JP.start||JP.jump||JP.fire)))state='play';return}
   if(state==='over'){overT--;
@@ -1249,6 +1328,10 @@ function crBG(){
     g.fillStyle='#22100a';g.fillRect(x-3,18,58,106);g.fillStyle=wg;g.fillRect(x,22,52,98);
     g.fillStyle='#22100a';g.fillRect(x+25,22,2,98);for(let r=1;r<4;r++)g.fillRect(x,22+r*25,52,2);
     g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x+3,24,6,94)}
+  /* the town outside: its landmark seen through the windows */
+  g.save();g.beginPath();for(let i=Math.floor(o1/96)-1;i<Math.floor(o1/96)+7;i++){const x=Math.round(i*96-o1)+20;g.rect(x,22,52,98)}g.clip();
+  drawLandmark(BSITES[bSite][0],260-camX*.05,120,.62,'#1a0c14','#ffb060');
+  g.fillStyle='#22100a';for(let i=Math.floor(o1/96)-1;i<Math.floor(o1/96)+7;i++){const x=Math.round(i*96-o1)+20;g.fillRect(x+25,22,2,98);for(let r=1;r<4;r++)g.fillRect(x,22+r*25,52,2)}g.restore();
   /* roof trusses */
   const o2=camX*.15;g.strokeStyle='#1e0e08';g.lineWidth=2;g.beginPath();
   for(let i=Math.floor(o2/80)-1;i<Math.floor(o2/80)+8;i++){const x=i*80-o2;g.moveTo(x,15);g.lineTo(x+40,3);g.lineTo(x+80,15);g.moveTo(x+40,3);g.lineTo(x+40,15)}g.stroke();g.fillStyle='#1e0e08';g.fillRect(0,13,W,4);
@@ -1322,7 +1405,7 @@ function crDecor(){
   const ax=Math.round(arenaX-camX);if(ax<W){const lx=ax+14,ly=GY-70;
     g.fillStyle='rgba(0,0,0,.3)';g.fillRect(lx+2,GY-3,200,3);
     g.fillStyle=BAKEDD;g.fillRect(lx,ly,164,62);g.fillStyle=BAKED;g.fillRect(lx,ly,164,59);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(lx,ly,164,2);
-    txt('BURWARTONS',lx+82,ly+35,CREAM,8,'center');txt('BURNLEY BAKERY',lx+82,ly+47,'#ffe0cc',8,'center');
+    txt('BURWARTONS',lx+82,ly+35,CREAM,8,'center');txt(bTown()+' BAKERY',lx+82,ly+47,'#ffe0cc',8,'center');
     g.fillStyle=BAKED;g.fillRect(lx+166,ly+20,34,42);g.fillStyle='#1a2040';g.fillRect(lx+180,ly+24,16,14);g.fillStyle=BAKEDD;g.fillRect(lx+166,ly+56,34,6);
     g.fillStyle='#14121a';for(const wx of[lx+22,lx+42,lx+136,lx+186]){g.beginPath();g.arc(wx,GY-4,7,0,7);g.fill()}
     g.fillStyle='#8a90a0';for(const wx of[lx+22,lx+42,lx+136,lx+186]){g.beginPath();g.arc(wx,GY-4,2.5,0,7);g.fill()}}
@@ -1403,6 +1486,7 @@ function drawCrumbWin(){
   const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,'#141a44');gr.addColorStop(.55,'#7a3a5a');gr.addColorStop(1,'#ff9a4a');g.fillStyle=gr;g.fillRect(0,0,W,H);
   const sy=GY-20-Math.min(50,endT/6),sg=g.createRadialGradient(W-80,sy,6,W-80,sy,70);sg.addColorStop(0,'rgba(255,240,200,.6)');sg.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=sg;g.fillRect(W-150,sy-70,140,140);
   g.fillStyle='#fff0c8';g.beginPath();g.arc(W-80,sy,18,0,7);g.fill();
+  drawLandmark(BSITES[bSite][0],W-150,GY,.9,'#2a1420','#ffb060');
   const fx=14,fw=270,fy=GY-96;g.fillStyle='#2a1420';g.fillRect(fx,fy,fw,96);for(let i=0;i<6;i++)poly('#2a1420',[fx+i*45,fy,fx+i*45,fy-22,fx+45+i*45,fy]);
   g.fillRect(fx+fw-34,fy-44,16,44);
   for(let i=0;i<4;i++){const s=(endT*.5+i*15)%60;g.fillStyle='rgba(230,220,230,'+(.4-s/60*.4)+')';g.beginPath();g.arc(fx+fw-26+s*.9,fy-48-s*.35,6+s*.12,0,7);g.fill()}
@@ -1417,7 +1501,7 @@ function drawCrumbWin(){
   crumpet(W/2-27,GY-84+Math.sin(tick/8)*2,7,.45);
   const lines=[[XP?'DR MOULD IS TOAST. TOLD YOU SO.':'DR MOULD IS TOAST.',C.bolt],
     [XP?"HE SAYS HE'D HAVE USED MORE BUTTER.":'LINE FIXED. HOT PLATES BACK UP TO 175 DEGREES.',C.ink],
-    ['THE 4 AM LORRIES LEAVE BURNLEY ON TIME.',C.ink],
+    ['THE 4 AM LORRIES LEAVE '+bTown()+' ON TIME.',C.ink],
     ['BAKERS FREED '+citFreed+'/'+citN+'   CRUMPETS THROWN '+CRN,C.volt],
     ['SCORE '+pad6(score),C.gold],
     MODE.id==='corey'?['COREY MODE. CRUMPET LEGEND.',C.hot]:['NOW TRY IT ON COREY MODE...','#ff3d5a']];
@@ -1966,6 +2050,7 @@ function render(){
   else if(state==='select')drawSelect();
   else if(state==='era')drawEra();
   else if(state==='hero')drawHero();
+  else if(state==='bsite')drawBSite();
   else if(state==='ending')drawEnding();
   else if(state==='crumbwin'){if(SK())SK().win();else drawCrumbWin()}
   else{
@@ -2010,7 +2095,7 @@ window.DV={
   qReset(){QLOG.fill(0);store.set('dv_quests','')},
   NET,get TOP(){return TOP},set TOP(v){TOP=v},loadTop,get ini(){return ini},get iniPos(){return iniPos},PID,
   info(){return{state,stage,score,lives,hp:P.hp,x:Math.round(P.x),y:Math.round(P.y),cam:Math.round(camX),ens:ens.length,boss:boss?boss.hp:null,bossOn,storm:P.storm,L,arenaX,mode:MODE.id,field:P.field,slow:P.slow,seek:P.seek,power:P.power,bossMax:boss?boss.max:null,stun:boss?boss.stun:0,crn:CRN,bst:boss?boss.st:null,shut:boss?!!boss.shut:false}},
-  P,K,press,release,CRI,
+  P,K,press,release,CRI,bsite(i){setBSite(i)},
   tico(){CR=TII;stage=TII;lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},TII,
   crumpet(){CR=CRI;stage=CRI;lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},
   get CR(){return CR},get convs(){return convs},get bolts(){return bolts},get endT(){return endT},set endT(v){endT=v}
