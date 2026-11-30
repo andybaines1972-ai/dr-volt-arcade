@@ -2079,13 +2079,19 @@ function render(){
 
 /* ---------- loop ---------- */
 let last=0,acc=0;
+/* the cabinet banner follows the game: Dr. Volt & the Golden Boy, or the crumpet level with whoever is fighting Dr Mould */
+let mqKey='';
+function syncMarquee(){const cr=CR===CRI&&state!=='title',tech=state==='hero'?heroSel===1:CRHERO==='tech';
+  const h=cr?'THE CRUMPET WORKS':XP?'DR. X-PERT':'DR. VOLT',p=cr?(XP?'DR. X-PERT':tech?'THE TECH':'DR. VOLT')+' VS DR. MOULD':'& THE GOLDEN BOY',k=h+'|'+p;
+  if(k===mqKey)return;mqKey=k;const H1=document.querySelector('.marquee h1'),P1=document.querySelector('.marquee p');
+  if(H1){H1.textContent=h;H1.style.color=cr?'#fff2df':'';H1.style.textShadow=cr?'.12em .12em 0 #f45128,0 0 18px rgba(244,81,40,.45)':''}if(P1){P1.textContent=p;P1.style.color=cr?'#f45128':''}}
 function frame(t){
   const dt=Math.min(100,t-last);last=t;acc+=dt;let n=0;
   while(acc>=16.667&&n<5){if(!paused)update();clearJP();acc-=16.667;n++}
-  render();requestAnimationFrame(frame);
+  render();syncMarquee();requestAnimationFrame(frame);
 }
 window.DV={
-  step(n){for(let i=0;i<(n||1);i++){update();clearJP()}render()},
+  step(n){for(let i=0;i<(n||1);i++){update();clearJP()}render();syncMarquee()},
   warp(s){stage=s;lives=MODE.lives;nextLife=MODE.life1;startStage();state='play'},
   mode(i){setMode(MODES[i])},
   get state(){return state},set state(v){state=v},
