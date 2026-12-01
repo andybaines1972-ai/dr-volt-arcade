@@ -261,7 +261,7 @@ function xpert(x,y,face,sc,pal,o){
 /* the game always opens as Dr. Volt vs the Golden Boy; X-Pert lasts only until the page is reloaded */
 let XP=false,secretT=0,secretN=0,codeBuf='';store.set('dv_xp','0');
 let CR=false,CRN=0,convs=[],CRHERO='volt',heroSel=0;const CRW=String.fromCharCode(...[84,69,66,90,71,82,67].map(c=>c^23)),isCr=()=>stage===CRI,isSec=()=>!!(STAGES[stage]&&STAGES[stage].secret),SK=()=>STAGES[stage]&&STAGES[stage].kit,isTech=()=>isSec()&&!XP&&CRHERO==='tech',lobK=()=>{const k=SK();return k?k.lob():null},
-  TIW=String.fromCharCode(...[67,94,84,88].map(c=>c^23));
+  TIW=String.fromCharCode(...[67,94,84,88].map(c=>c^23)),MGW=String.fromCharCode(...[90,80,67,68].map(c=>c^23));let mFlip=false;
 const SEC=[84,88,69,82,78],secOK=s=>s.length===SEC.length&&SEC.every((c,i)=>(s.charCodeAt(i)^23)===c);
 const XPSAY=['ACTUALLY...','WRONG WAY!',"I'D DO IT DIFFERENTLY",'IN MY INDUSTRY...','LET ME EXPLAIN','HAVE YOU TRIED...?','TECHNICALLY...','I READ ABOUT THIS'];
 const XPCARD=[['11:42 PM.','THE GOLDEN BOY IS DRAINING THE CITY.','HE IS DOING IT WRONG.'],['NEVER WORKED IN A FOUNDRY.','STILL KNOWS HOW TO RUN ONE.'],
@@ -272,6 +272,7 @@ const XPCARD=[['11:42 PM.','THE GOLDEN BOY IS DRAINING THE CITY.','HE IS DOING I
 function setXP(v){XP=v;store.set('dv_xp',v?'1':'0');secretT=200;const h=document.querySelector('.marquee h1');if(h)h.textContent=v?'DR. X-PERT':'DR. VOLT';
   if(v)tel('secret');SFX.free();SFX.start();flashT=20;shake=8}
 function startCrumpet(){startSecret(CRI)}
+const secName=i=>STAGES[i].set==='mgts'?'SECRET: MGTS TRAINING CENTRE (3 LEVELS)':'SECRET LEVEL: '+STAGES[i].name;
 function startSecret(i){CR=i;SFX.free();SFX.start();flashT=20;shake=8;sel=MODES.indexOf(MODE);tapPick=-1;if(artOK){eraSel=PAINT?1:0;state='era'}else state='select'}
 function drawSecret(){g.fillStyle='rgba(5,4,14,.7)';g.fillRect(0,96,W,62);
   txt(XP?'SECRET UNLOCKED':'SECRET OFF',W/2,106,tick&8?C.hot:C.bolt,8,'center');txt(XP?'DR. X-PERT':'DR. VOLT IS BACK',W/2,122,C.bolt,16,'center');
@@ -505,7 +506,7 @@ const kn=a=>{const c=(KEYS[a]||[]).find(Boolean);return c?keyName(c,false).slice
 const escH=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
 const SECW=String.fromCharCode(...SEC.map(c=>c^23));
 /* while a secret code is being typed on the title screen, its letters do nothing else */
-const inCode=()=>{for(const w of[CRW,SECW,TIW])for(let n=Math.min(w.length-1,codeBuf.length);n>=2;n--)if(codeBuf.endsWith(w.slice(0,n)))return true;return false};
+const inCode=()=>{for(const w of[CRW,SECW,TIW,MGW])for(let n=Math.min(w.length-1,codeBuf.length);n>=2;n--)if(codeBuf.endsWith(w.slice(0,n)))return true;return false};
 function press(k){if(k==='start'){JP.start=1;return}if(!K[k])JP[k]=1;K[k]=1}
 function release(k){if(k!=='start')K[k]=0}
 addEventListener('keydown',e=>{
@@ -517,11 +518,12 @@ addEventListener('keydown',e=>{
     if(secOK(codeBuf.slice(-5))){codeBuf='';setXP(!XP);return}
     if(codeBuf===CRW){codeBuf='';e.preventDefault();audio();startCrumpet();return}
     if(codeBuf.endsWith(TIW)){codeBuf='';e.preventDefault();audio();startSecret(TII);return}
+    if(codeBuf.endsWith(MGW)){codeBuf='';e.preventDefault();audio();if(mFlip)toggleSound();mFlip=false;startSecret(M1);return}
     if(inCode()){e.preventDefault();return}}
   const k=MAP[e.code];
   if(k){e.preventDefault();if(!e.repeat){audio();press(k)}return}
   if(isKey('pause',e.code)&&state==='play'){e.preventDefault();setPause(!paused)}
-  if(isKey('music',e.code)&&!e.repeat){e.preventDefault();toggleSound()}
+  if(isKey('music',e.code)&&!e.repeat){e.preventDefault();toggleSound();mFlip=state==='title'&&e.code==='KeyM'}
   if(isKey('sfx',e.code)&&!e.repeat){e.preventDefault();toggleSfx()}
 });
 addEventListener('keyup',e=>{const k=MAP[e.code];if(k)release(k)});
@@ -557,7 +559,7 @@ if(XP){const h=document.querySelector('.marquee h1');if(h)h.textContent='DR. X-P
     const box=document.createElement('form');box.id='dv-code';box.setAttribute('style','position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:50;background:#16132a;border:2px solid #342e5e;border-radius:10px;padding:14px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 40px rgba(0,0,0,.6)');
     box.innerHTML='<input aria-label="Secret code" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ENTER CODE" style="font:12px var(--font-arcade);background:#0b0a14;color:#ffe14a;border:1px solid #342e5e;border-radius:6px;padding:10px;width:150px"><button class="s">OK</button>';
     document.body.appendChild(box);const inp=box.querySelector('input');inp.focus();
-    box.addEventListener('submit',ev=>{ev.preventDefault();const v=inp.value.trim().toUpperCase();box.remove();if(secOK(v)){audio();if(state!=='title')toTitle();setXP(!XP)}else if(v===CRW){audio();if(state!=='title')toTitle();startCrumpet()}else if(v===TIW){audio();if(state!=='title')toTitle();startSecret(TII)}});
+    box.addEventListener('submit',ev=>{ev.preventDefault();const v=inp.value.trim().toUpperCase();box.remove();if(secOK(v)){audio();if(state!=='title')toTitle();setXP(!XP)}else if(v===CRW){audio();if(state!=='title')toTitle();startCrumpet()}else if(v===TIW){audio();if(state!=='title')toTitle();startSecret(TII)}else if(v===MGW){audio();if(state!=='title')toTitle();startSecret(M1)}});
     inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape')box.remove()})})}
 sfxBtn.addEventListener('click',toggleSfx);
 /* ---------- the KEYS panel: click a box, press a key ---------- */
@@ -622,6 +624,10 @@ STAGES.push({name:'THE CRUMPET WORKS',secret:1,card:['BURWARTONS BAKERY, BURNLEY
 const TII=CRI+1;
 STAGES.push({name:'TICO TILE WORKS',secret:1,acc:'#3fc1c0',card:['TICO TILE WORKS, COVENTRY. NIGHT SHIFT.','THE LINE IS DOWN. CALL MAINTENANCE.',"D'EEEK IS THROWING FLOOR TILES."],vcard:['TICO TILE WORKS, COVENTRY. NIGHT SHIFT.','THE LINE IS DOWN. CALL DR. VOLT.',"D'EEEK IS THROWING FLOOR TILES."],xcard:['HAS OPINIONS ON GROUT.','WOULD LAY IT ALL IN HERRINGBONE.'],
   sky:['#081012','#12201f','#1d3433'],far:'#0a1416',mid:'#12201f',near:'#1d3433',win:'#3fc1c0',gtop:'#cfc8ba',gmid:'#9e978a',gfill:'#1e2326',pit:'#0c0f12',boss:"D'EEEK",th:11,bk:'deeek',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],tr:1.122,df:.32,lvl:5,len:5400});
+const M1=TII+1,M2=M1+1,M3=M1+2;
+STAGES.push({name:'THE WORKSHOP',tag:'MGTS  YEAR 1 OF 2',next:1,cleared:'YEAR 1: SKILLS SIGNED OFF',card:['MGTS TRAINING CENTRE. YEAR 1.','SKILLS TO LEARN. ASSESSMENTS TO PASS.','GET THE APPRENTICES THROUGH.'],xcard:['HAS NEVER HELD A FILE.','WILL ASSESS EVERYONE ANYWAY.'],sky:['#101216','#1c1f25','#2a2e36'],boss:'THE SKILLS TEST',th:12,bk:'skills',tr:1.0,lvl:4,len:5200,secret:1,set:'mgts',acc:'#e8b53a',noconv:1,far:'#14161a',mid:'#1c1f25',near:'#2a2e36',win:'#e8b53a',gtop:'#6a7078',gmid:'#4a4e56',gfill:'#1e2026',pit:'#08090c',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],df:.32});
+STAGES.push({name:'THE CLASSROOM',tag:'MGTS  YEAR 2 OF 2',next:1,cleared:'YEAR 2: ASSIGNMENTS IN',card:['YEAR 2. THE BTEC.','ASSIGNMENTS, DEADLINES, CRITERIA.','P, M, D: GET THEM IN ON TIME.'],xcard:['HAS MARKED HIS OWN WORK.','DISTINCTION, APPARENTLY.'],sky:['#1a2030','#263044','#36425a'],boss:'THE ASSIGNMENT',th:12,bk:'brief',tr:1.06,lvl:5,len:5200,secret:1,set:'mgts',acc:'#e8b53a',noconv:1,far:'#14161a',mid:'#1c1f25',near:'#2a2e36',win:'#e8b53a',gtop:'#6a7078',gmid:'#4a4e56',gfill:'#1e2026',pit:'#08090c',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],df:.32});
+STAGES.push({name:'THE EXAM HALL',tag:'MGTS  THE FINAL TEST',card:['THE FINAL TEST.','SILENCE. TURN OVER YOUR PAPER.','PASS IT AND YOU ARE OUT THE OTHER END.'],xcard:['FINISHED IN TEN MINUTES.','WILL TELL YOU ABOUT IT.'],sky:['#17110c','#261c14','#36281c'],boss:'THE EXAM',th:12,bk:'exam',tr:1.122,lvl:6,len:5200,secret:1,set:'mgts',acc:'#e8b53a',noconv:1,far:'#14161a',mid:'#1c1f25',near:'#2a2e36',win:'#e8b53a',gtop:'#6a7078',gmid:'#4a4e56',gfill:'#1e2026',pit:'#08090c',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],df:.32});
 /* ---------- bakery site picker: the crumpet level can be set at any of the real bakery towns ---------- */
 const BSITES=[['bolton','BOLTON'],['wednesbury','WEDNESBURY'],['burnley','BURNLEY'],['wakefield','WAKEFIELD'],['stockton','STOCKTON'],['newburn','NEWBURN'],['eastwood','EASTWOOD'],['lanark','BELLSHILL'],['enfield','ENFIELD']];
 let bSite=clamp(+store.get('dv_bsite','2'),0,BSITES.length-1),bsSel=bSite;if(isNaN(bSite))bSite=2;
@@ -788,7 +794,7 @@ function build(si){
   const freeP=plats.filter(p=>p.y===P1&&!p.used&&!p.arena),cellEvery=MODE.id==='corey'?6:3;
   freeP.forEach((p,i)=>{if(i%cellEvery===1)ens.push(mkE('cell',p.x+p.w/2-7,p.y-18));else if(i===3||i===9)ens.push(mkE('battery',p.x+p.w/2-7,p.y-18))});
   /* conveyor belts on the bakery floor, kept clear of the hot plates */
-  convs=[];if(S.secret)for(let cx=700;cx<arenaX-320;cx+=520+Math.floor(r()*200)){const w=140+Math.floor(r()*60);if(onG(cx)&&onG(cx+w)&&!gaps.some(([a,gw])=>a<cx+w+40&&a+gw>cx-40))convs.push({x:cx,w,v:convs.length%2?-.7:.7})}
+  convs=[];if(S.secret&&!S.noconv)for(let cx=700;cx<arenaX-320;cx+=520+Math.floor(r()*200)){const w=140+Math.floor(r()*60);if(onG(cx)&&onG(cx+w)&&!gaps.some(([a,gw])=>a<cx+w+40&&a+gw>cx-40))convs.push({x:cx,w,v:convs.length%2?-.7:.7})}
   citFreed=0;citAll+=citN;
 }
 function setMode(m){MODE=m;sel=MODES.indexOf(m);hi=HI[m.id];store.set('dv_mode',m.id)}
@@ -858,6 +864,7 @@ function spawnBoss(){
   else if(bk==='press')Object.assign(e,{k:'press',w:64,h:34,hp:38,pts:17000,x:arenaX+W/2-32,y:40,st:'track',stT:0,vy:0});
   else if(bk==='blimp')Object.assign(e,{k:'blimp',w:40,h:22,hp:40,pts:18000,x:arenaX+W/2-20,y:100,ph:0});
   else if(bk==='mirror')Object.assign(e,{k:'mirror',w:19,h:48,hp:54,pts:19000,x:arenaX+W-60,y:GY-48,ground:true,vy:0,jq:0,pj:false,mv:0,fireT:0,shots:0});
+  else if(bk==='skills'||bk==='brief'||bk==='exam')Object.assign(e,{k:bk,w:34,h:56,hp:{skills:50,brief:56,exam:64}[bk],pts:24000,x:arenaX+W-96,y:GY-56,st:'walk',stT:0,n:0,n2:0,mv:0,shut:false});
   else if(bk==='deeek')Object.assign(e,{k:'deeek',w:24,h:58,hp:60,pts:22000,x:arenaX+W-90,y:GY-58,st:'walk',stT:0,n:0,n2:0,mv:0,shut:false});
   else if(bk==='mould')Object.assign(e,{k:'mould',w:34,h:60,hp:46,pts:20000,x:arenaX+W-96,y:GY-60,st:'walk',stT:0,n:0,mv:0,shut:false});
   else Object.assign(e,{k:'gold',w:24,h:56,hp:56,pts:25000,y:80,st:'hover',stT:0,vx:0,vy:0,flip:0});
@@ -1011,6 +1018,7 @@ function updEnemy(e){
       if(e.t%(rage?30:40)===0){e.fireT=10;e.shots++;const bx=e.face>0?e.x+e.w:e.x-12,by=e.y+17;
         gbolt(bx,by,e.face*4.6,0);if(rage&&e.shots%3===0){gbolt(bx,by,e.face*4,-.9);gbolt(bx,by,e.face*4,.9)}SFX.zap()}
       break}
+    case'skills':case'brief':case'exam':
     case'deeek':{/* D'EEEK: flings tiles flat and fast (high ones fly over you, low ones must be jumped),
                     then either rains a stack down on you, skids tiles along the floor, or hides behind tile boxes */
       const rage=e.hp<e.max/2,lo=arenaX+8,hiX=arenaX+W-e.w-8;e.stT++;e.mv=0;
@@ -1172,7 +1180,8 @@ function update(){
     if(boss.k==='gold'){boss.y=Math.min(GY-boss.h,boss.y+2);if(bossDie%4===0)parts.push({x:boss.x+Math.random()*24,y:boss.y+Math.random()*50,vx:(Math.random()-.5),vy:-1.8,life:34,col:C.gold})}
     else if(bossDie%7===0){burst(boss.x+Math.random()*boss.w,boss.y+Math.random()*boss.h,bossDie%2?C.gold:C.hot,12);SFX.boom();shake=4}
     if(bossDie===0){
-      bonus=P.hp*1000;add(bonus);if(isSec()){saveHi();store.set(SK().flag,'1');boss.dead=true;ens=ens.filter(e=>!e.dead);state='crumbwin';endT=0;SFX.start();return}qFinish();saveHi();tel('clear',{stars:Q.res});if(boss.k==='gold')tel('complete',{stars:Q.res});
+      bonus=P.hp*1000;add(bonus);if(isSec()&&STAGES[stage].next){saveHi();boss.dead=true;ens=ens.filter(e=>!e.dead);state='clear';clearT=0;SFX.start();return}
+      if(isSec()){saveHi();store.set(SK().flag,'1');boss.dead=true;ens=ens.filter(e=>!e.dead);state='crumbwin';endT=0;SFX.start();return}qFinish();saveHi();tel('clear',{stars:Q.res});if(boss.k==='gold')tel('complete',{stars:Q.res});
       if(boss.k==='gold'){if(PAINT&&cutsOn){state='cut';playCut(XP?'ending_xp':'ending',()=>{state='ending';endT=0})}else{state='ending';endT=0}}else{boss.dead=true;ens=ens.filter(e=>!e.dead);state='clear';clearT=0;SFX.start()}
     }
   }
@@ -1697,6 +1706,207 @@ STAGES[CRI].kit={bg:crBG,pit:crPit,ground:()=>{crDecor();crGround()},ent:crE,win
 STAGES[TII].kit={bg:tiBG,pit:tiPit,ground:()=>{tiDecor();tiGround()},ent:tiE,win:tiWin,coin:tiCoin,wave:tiWave,say:WORKSAY,who:' WORKERS',shut:['THUD',STONE],stun:'FLOORED!',
   hud:()=>['NIGHT SHIFT '+mmss(Q.t/60|0),TEALL],hint:()=>[lobK()?kn('fire')+' THROWS SPANNERS. JUMP THE LOW TILES.':'JUMP THE LOW TILES. LET THE HIGH ONES FLY.',"FREE THE WORKERS. FLOOR D'EEEK."],
   flag:'dv_tico',over:'BACK TO THE START OF THE FACTORY',lob:()=>!XP&&CRHERO==='tech'?'sp':null};
+/* ---------- MGTS (secret set, code MGTS): get the apprentices through the training centre, the skills and the BTEC ----------
+   Year 1 the workshop (skills assessments), Year 2 the classroom (BTEC assignments), then the exam hall (the exam). MGTS charcoal and gold. */
+const MGOLD='#e8b53a',MGOLDD='#a87a1a',MCHAR='#22252b',MCHARD='#16181d',PAPER='#f4f1e8',PAPERD='#cfc9b8',REDPEN='#d8283c';
+const mgL=()=>clamp(stage-M1,0,2);
+const APPP={skin:SKIN,skinD:SKIND,hair:'#3a2a1a',hairD:'#24180e',mouth:'#8a5a48',coat:MCHAR,coatD:MCHARD,suit:MGOLD,leg:'#2a2f4a',legD:'#1c2038',boot:'#14142a',hand:SKIN,eye:'#14142a'};
+const STUCKP={skin:'#b8b0a8',skinD:'#9a928a',hair:'#5a524a',hairD:'#4a423a',mouth:'#6a625a',coat:'#5a5e66',coatD:'#4a4e56',suit:'#8a8a80',leg:'#4a4e5a',legD:'#3a3e4a',boot:'#2a2a30',hand:'#b8b0a8',eye:'#2a2a30'};
+const ASSP={skin:SKIN,skinD:SKIND,hair:'#7a7a80',hairD:'#5a5a60',mouth:'#8a5a48',coat:'#3a3e48',coatD:'#262931',suit:PAPER,leg:'#2a2d34',legD:'#1c1e24',boot:'#15161a',hand:SKIN,eye:'#14142a'};
+const MGSAY=['PASSED!','SIGNED OFF!','GOT MY MERIT!','CHEERS, SIR!','DISTINCTION!'];
+const MGSECTS=[
+  [[150,'INDUCTION','PPE ON, PHONES OFF'],[1150,'BENCH FITTING','FILE IT FLAT'],[2150,'MACHINING','LATHE AND MILL'],[3150,'ELECTRICAL','SAFE ISOLATION'],[4050,'ASSESSMENT BAY','SHOW WHAT YOU CAN DO']],
+  [[150,'UNIT 1','HEALTH AND SAFETY'],[1150,'UNIT 2','COMMUNICATIONS'],[2150,'UNIT 4','THE PROJECT'],[3150,'UNIT 7','MATERIALS'],[4050,'UNIT 108','INDUSTRY 4.0']],
+  [[150,'REGISTRATION','BRING TWO PENS'],[1150,'QUIET PLEASE','EXAM IN PROGRESS'],[2150,'SECTION A','SHOW YOUR WORKING'],[3150,'SECTION B','READ THE QUESTION'],[4050,'LAST 10 MINUTES','CHECK YOUR ANSWERS']]];
+const MGARENA=[['SIGN-OFF DAY','THE SKILLS TEST'],['IV DAY','INTERNAL VERIFICATION'],['THE FINAL PAPER','PENS DOWN AT 4']];
+const MGBAN=[['MGTS','SKILLS','SAFETY FIRST','APPRENTICES','PPE ON','ENGINEERING'],['MGTS','BTEC','P  M  D','DEADLINES','HAND IT IN','ENGINEERING'],['MGTS','SILENCE','NO PHONES','TWO PENS','GOOD LUCK','EXAMS']];
+const BOARD=['V = I x R','F = m x a','P = V x I','STRESS = F/A','P, M OR D?','DEADLINE FRI'];
+/* small props used by the crew and the bosses */
+function redPen(x,y,a){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col(REDPEN);g.fillRect(-5,-1,8,2);g.fillStyle=col('#f2f0ea');g.fillRect(3,-1,2,2);g.fillStyle=col('#14142a');g.fillRect(5,-.5,1.2,1);g.restore()}
+function pencil(x,y,a){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col('#f2c230');g.fillRect(-5,-1.2,8,2.4);g.fillStyle=col('#f08aa0');g.fillRect(-6.4,-1.2,1.6,2.4);poly('#e8c8a0',[3,-1.2,6,0,3,1.2]);g.fillStyle=col('#2a2a30');g.fillRect(5.2,-.4,.8,.8);g.restore()}
+function sheet(x,y,w,h,a){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col(PAPERD);g.fillRect(-w/2,-h/2,w,h);g.fillStyle=col(PAPER);g.fillRect(-w/2,-h/2,w-1,h-1);if(h>4){g.fillStyle=col('#9aa4c0');for(let k=2;k<h-2;k+=2.2)g.fillRect(-w/2+1.5,-h/2+k,w-4,.5)}g.restore()}
+function mgBG(){const L=mgL();
+  const sky=[['#101216','#1c1f25','#2a2e36'],['#1a2030','#263044','#36425a'],['#17110c','#261c14','#36281c']][L];
+  const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,sky[0]);gr.addColorStop(.55,sky[1]);gr.addColorStop(1,sky[2]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  /* far: windows */
+  const o1=camX*.08;
+  for(let i=Math.floor(o1/120)-1;i<Math.floor(o1/120)+6;i++){const x=Math.round(i*120-o1)+16,wh=L===1?84:46;
+    g.fillStyle=L===2?'#2a1e14':'#0c0e12';g.fillRect(x-3,19,96,wh+6);const wg=g.createLinearGradient(0,22,0,22+wh);
+    wg.addColorStop(0,L===1?'#1a2450':'#08101e');wg.addColorStop(1,L===1?'#e8905a':'#1a2848');g.fillStyle=wg;g.fillRect(x,22,90,wh);
+    g.fillStyle=L===2?'#2a1e14':'#0c0e12';for(let c=1;c<4;c++)g.fillRect(x+c*22.5,22,2,wh);g.fillRect(x,22+wh/2,90,2);g.fillStyle='rgba(255,255,255,.06)';g.fillRect(x+3,24,8,wh-4)}
+  if(L===2){/* sports-hall panelling and court lines on the wall */g.fillStyle='#4a3424';g.fillRect(0,GY-70,W,70);g.fillStyle='rgba(0,0,0,.18)';const o=((camX*.3)%14+14)%14;for(let x=-o;x<W;x+=14)g.fillRect(x,GY-70,1,70);g.fillStyle='#6a4a30';g.fillRect(0,GY-72,W,3)}
+  /* mid: the room's furniture */
+  const o3=camX*.25;
+  for(let i=Math.floor(o3/170)-1;i<Math.floor(o3/170)+5;i++){const x=Math.round(i*170-o3)+20,k=((i%3)+3)%3;
+    if(L===0){/* machine tools in the old green: lathe, mill, pillar drill; a shadow board behind */
+      g.fillStyle='#2a2e36';g.fillRect(x+70,GY-150,70,46);g.fillStyle='#3a3e48';for(let q=0;q<5;q++){g.fillRect(x+78+q*12,GY-144,3,22+(q%2)*8);g.fillRect(x+75+q*12,GY-144,9,3)}
+      g.fillStyle='#4a6a5a';
+      if(k===0){g.fillRect(x,GY-58,96,18);g.fillRect(x+4,GY-40,10,40);g.fillRect(x+80,GY-40,10,40);g.fillRect(x,GY-80,26,24);g.fillRect(x+74,GY-74,16,18);g.fillStyle='#8a929c';g.fillRect(x+26,GY-70,48,4);g.beginPath();g.arc(x+30,GY-68,7,0,7);g.fill()}
+      else if(k===1){g.fillRect(x+30,GY-120,26,120);g.fillRect(x+18,GY-132,50,20);g.fillRect(x+10,GY-62,66,10);g.fillStyle='#8a929c';g.fillRect(x+40,GY-112,4,40);g.fillRect(x+6,GY-52,74,3)}
+      else{g.fillRect(x+36,GY-112,10,112);g.fillRect(x+26,GY-118,34,22);g.fillRect(x+24,GY-52,36,6);g.fillRect(x+22,GY-6,40,6);g.fillStyle='#8a929c';g.fillRect(x+40,GY-96,3,22)}
+      g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x,GY-58,96,2)}
+    else if(L===1){/* whiteboards with the formulas, and a notice board */
+      const bx=x+10;g.fillStyle='#8a92a4';g.fillRect(bx-2,GY-148,104,58);g.fillStyle='#f6f8fa';g.fillRect(bx,GY-146,100,54);
+      txt(BOARD[((i%BOARD.length)+BOARD.length)%BOARD.length],bx+50,GY-128,'#2a4aa8',8,'center');g.fillStyle='#d8283c';g.fillRect(bx+20,GY-112,60,1);
+      g.fillStyle='#6a4a2a';g.fillRect(bx+120,GY-140,36,40);for(let q=0;q<4;q++){g.fillStyle=['#f4f1e8','#f2c230','#8ad0c0','#f08aa0'][q];g.fillRect(bx+123+(q%2)*16,GY-136+(q>>1)*18,12,14)}}
+    else{/* wall bars, a hoop, and the big SILENCE sign */
+      if(k===0){g.fillStyle='#8a6a40';for(let q=0;q<5;q++)g.fillRect(x+q*10,GY-150,3,150);for(let r=0;r<12;r++)g.fillRect(x,GY-146+r*12,43,2)}
+      else if(k===1){g.fillStyle='#f4f1e8';g.fillRect(x+20,GY-156,56,36);g.strokeStyle='#d8283c';g.lineWidth=2;g.strokeRect(x+38,GY-140,20,14);g.beginPath();g.ellipse(x+48,GY-118,10,3,0,0,7);g.stroke()}
+      else{g.fillStyle='#f4f1e8';g.fillRect(x-4,GY-150,150,30);txt('SILENCE',x+71,GY-146,'#d8283c',8,'center');txt('EXAM IN PROGRESS',x+71,GY-134,'#2a2a30',8,'center')}}}
+  /* banners in MGTS gold on charcoal */
+  const o4=camX*.32,BAN=MGBAN[L];
+  for(let i=Math.floor(o4/200)-1;i<Math.floor(o4/200)+4;i++){const s=BAN[((i%BAN.length)+BAN.length)%BAN.length],w=s.length*8+14,x=Math.round(i*200-o4)+100;
+    g.fillStyle='#0c0e12';g.fillRect(x+5,17,1,27);g.fillRect(x+w-6,17,1,27);
+    g.fillStyle=MGOLDD;g.fillRect(x,44,w,18);g.fillStyle=MCHAR;g.fillRect(x,44,w,16);g.fillStyle=MGOLD;g.fillRect(x,44,w,2);poly(MCHAR,[x,60,x+w/2,66,x+w,60]);
+    txt(s,x+w/2,49,MGOLD,8,'center')}
+  /* lights: high-bays in the workshop, tubes elsewhere; a big clock in the exam hall */
+  const o5=camX*.55;
+  for(let i=Math.floor(o5/130)-1;i<Math.floor(o5/130)+6;i++){const x=Math.round(i*130-o5)+60;
+    if(L===0){g.fillStyle='#1c1f25';g.fillRect(x,17,1,62);poly('#3a3e48',[x-8,86,x+9,86,x+4,78,x-3,78])}else{g.fillStyle='#1c1f25';g.fillRect(x-14,82,1,4);g.fillRect(x+14,82,1,4);g.fillStyle='#e8f0ff';g.fillRect(x-16,86,32,3)}
+    const lg=g.createRadialGradient(x+.5,90,1,x+.5,90,54);lg.addColorStop(0,'rgba(255,240,200,.22)');lg.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=lg;g.fillRect(x-54,90,108,84)}
+  if(L===2){const cx=W/2+((-camX*.2)%240+240)%240-120,cy=40;g.fillStyle='#f4f1e8';g.beginPath();g.arc(cx,cy,15,0,7);g.fill();g.strokeStyle='#2a2a30';g.lineWidth=2;g.beginPath();g.arc(cx,cy,15,0,7);g.stroke();
+    const mA=tick*.05,hA=tick*.004;g.lineWidth=1.6;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.sin(mA)*11,cy-Math.cos(mA)*11);g.moveTo(cx,cy);g.lineTo(cx+Math.sin(hA)*7,cy-Math.cos(hA)*7);g.stroke()}
+  const hz=g.createLinearGradient(0,GY-70,0,GY);hz.addColorStop(0,'rgba(232,181,58,0)');hz.addColorStop(1,'rgba(232,181,58,.08)');g.fillStyle=hz;g.fillRect(0,GY-70,W,70);
+}
+/* the gaps: a coolant sump in the workshop, the late pile in the classroom, a dark drop in the exam hall */
+function mgPit(){const L=mgL();g.fillStyle='#08090c';g.fillRect(0,GY+2,W,H-GY);
+  if(L===0){g.fillStyle='rgba(60,160,150,.5)';g.fillRect(0,GY+18,W,H-GY-18);g.fillStyle='rgba(255,255,255,.18)';const o=((tick-camX)%30+30)%30;for(let x=-o;x<W;x+=30)g.fillRect(x,GY+18,12,1)}
+  else if(L===1){const o=((camX%24)+24)%24;for(let x=-o-24;x<W+24;x+=12)sheet(x,GY+22+((x*7)%9),12,8,((x*13)%7-3)*.08)}
+  else{const o=((camX%40)+40)%40;for(let x=-o-40;x<W+40;x+=40)pencil(x,GY+26+((x*3)%7),((x*11)%9-4)*.15)}}
+function mgGround(){const L=mgL();
+  for(const s of solids){const x=Math.round(s.x-camX);if(x>W||x+s.w<0)continue;const a=Math.max(x,-2),b=Math.min(x+s.w,W+2),ww=b-a;
+    g.fillStyle='#1e2026';g.fillRect(a,s.y,ww,H-s.y);g.fillStyle='rgba(255,255,255,.04)';for(let yy=s.y+18;yy<H;yy+=10)g.fillRect(a,yy,ww,1);
+    if(L===0){g.fillStyle='#6a7078';g.fillRect(a,s.y,ww,8);g.fillStyle='#ffc83d';g.fillRect(a,s.y+5,ww,2)}
+    else if(L===1){const cx0=Math.round(camX),off=((a+cx0)%16+16)%16;for(let xx=a-off;xx<b;xx+=16){const x0=Math.max(xx,a),x1=Math.min(xx+16,b);if(x1>x0){g.fillStyle=(Math.floor((xx+cx0)/16)&1)?'#2e4a7a':'#34528a';g.fillRect(x0,s.y,x1-x0,8)}}}
+    else{g.fillStyle='#c89a5a';g.fillRect(a,s.y,ww,8);g.fillStyle='rgba(0,0,0,.18)';const cx0=Math.round(camX),off=((a+cx0)%22+22)%22;for(let xx=a-off;xx<b;xx+=22)if(xx>=a)g.fillRect(xx,s.y,1,8);g.fillStyle='#d8283c';g.fillRect(a,s.y+3,ww,1)}
+    g.fillStyle='rgba(255,255,255,.2)';g.fillRect(a,s.y,ww,1);g.fillStyle='#08090c';g.fillRect(a,s.y+8,ww,2);
+    for(const ex of[x,x+s.w-16])if(ex>-16&&ex<W)for(let k=0;k<16;k+=4){g.fillStyle=(k>>2)&1?'#08090c':'#ffc83d';g.fillRect(ex+k,s.y,4,3)}}
+  /* platforms: steel benches with a vice, classroom desks, exam desks */
+  for(const p of plats){const x=Math.round(p.x-camX);if(x>W||x+p.w<0)continue;
+    g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+3,p.y+p.h,p.w-6,3);
+    if(L===0){g.fillStyle='#8a929c';g.fillRect(x,p.y,p.w,p.h);g.fillStyle='#b9c2cc';g.fillRect(x,p.y,p.w,2);g.fillStyle='#3a3e48';g.fillRect(x+3,p.y+p.h,3,8);g.fillRect(x+p.w-6,p.y+p.h,3,8);
+      if(!p.arena){g.fillStyle='#3a5a8a';g.fillRect(x+6,p.y-6,10,6);g.fillRect(x+3,p.y-4,4,2)}}
+    else{g.fillStyle=L===1?'#c8a070':'#b88a58';g.fillRect(x,p.y,p.w,p.h);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x,p.y,p.w,1);g.fillStyle='#5a5e68';g.fillRect(x+3,p.y+p.h,2,8);g.fillRect(x+p.w-5,p.y+p.h,2,8);
+      if(!p.arena)sheet(x+p.w/2,p.y-1.5,12,3,0)}}
+}
+function mgDecor(){const L=mgL();
+  for(const[sx,name,sub]of MGSECTS[L].concat([[arenaX+24,MGARENA[L][0],MGARENA[L][1]]])){const w=Math.max(name.length,sub.length)*8+16,x=Math.round(sx-camX);if(x>W||x+w<0)continue;
+    g.fillStyle='#0c0e12';g.fillRect(x+10,85,1,13);g.fillRect(x+w-11,85,1,13);
+    g.fillStyle=MGOLDD;g.fillRect(x,98,w,27);g.fillStyle=MCHAR;g.fillRect(x,98,w,25);g.fillStyle=MGOLD;g.fillRect(x,98,w,2);
+    txt(name,x+w/2,103,MGOLD,8,'center');txt(sub,x+w/2,114,'#f4f1e8',8,'center')}
+  const i0=Math.floor((camX-80)/170);
+  for(let i=i0;i<i0+5;i++){const wx=i*170+40+hash(i+1277)*60,x=Math.round(wx-camX);if(wx>arenaX-60||wx<80)continue;
+    if(!solids.some(s=>wx>s.x+12&&wx+40<s.x+s.w-12))continue;const k=hash(i+1278);
+    if(L===0){if(k<.5){g.fillStyle='#c8283c';g.fillRect(x,GY-34,30,34);g.fillStyle='rgba(0,0,0,.25)';for(let r=1;r<5;r++)g.fillRect(x,GY-34+r*7,30,1);g.fillStyle='#d8dce4';for(let r=0;r<5;r++)g.fillRect(x+11,GY-31+r*7,8,1)}
+      else{g.fillStyle='#4a6a5a';g.fillRect(x+10,GY-60,6,60);g.fillRect(x+2,GY-66,22,12);g.fillRect(x,GY-6,26,6);g.fillStyle='#8a929c';g.fillRect(x+12,GY-54,2,10)}}
+    else if(L===1){g.fillStyle='#3a5a9a';g.fillRect(x,GY-14,14,3);g.fillRect(x+1,GY-28,3,14);g.fillStyle='#5a5e68';g.fillRect(x+1,GY-11,2,11);g.fillRect(x+11,GY-11,2,11);
+      g.fillStyle='#5a5e68';g.fillRect(x+24,GY-16,12,16);g.fillStyle='#8a92a4';g.fillRect(x+24,GY-16,12,2);if(k<.5)sheet(x+30,GY-18,9,4,.4)}
+    else{for(let d=0;d<2;d++){const dx=x+d*24;g.fillStyle='#b88a58';g.fillRect(dx,GY-18,18,3);g.fillStyle='#5a5e68';g.fillRect(dx+1,GY-15,2,15);g.fillRect(dx+15,GY-15,2,15);sheet(dx+9,GY-19.5,10,3,0);pencil(dx+14,GY-20,0)}}}
+}
+/* the crew: assessment clipboards, deadline clocks, REFERRAL badges, exam questions, assessors; apprentices to free */
+function mgE(e,x){
+  if(e.boss&&bossDie>0&&!(tick&2))return true;
+  const t=e.t,X=Math.round(x),Y=Math.round(e.y),L=mgL();
+  switch(e.k){
+    case'goon':{/* SKILLS ASSESSMENT: a clipboard on legs, ticking you off */const sw=Math.sin(t/5)*.6;shadow(x+10,9,e.y+e.h);g.save();g.translate(X+10,Y);g.scale(e.face,1);
+      limb(-4,21,-sw,9,3.6,'#2a2d34','#2a2d34','#15161a');limb(3,21,sw,9,3.6,'#3a3e48','#2a2d34','#15161a');
+      rr(-8,2,16,20,2,'#8a5a2a');g.fillStyle=col(PAPER);g.fillRect(-6,5,12,15);R(-4,0,8,4,'#b9c2cc');
+      for(let r=0;r<3;r++){R(-5,8+r*4,2.4,2.4,'#5a5e68');R(-1.6,8.8+r*4,6,.8,'#9aa4c0');if((t>>4)%4>r)R(-4.6,8.4+r*4,1.6,1.6,r===1?REDPEN:'#2a9a4a')}
+      R(-3.6,1,1.8,1.6,'#14142a');R(1.8,1,1.8,1.6,'#14142a');g.restore();return true}
+    case'tosser':{/* THE ASSESSOR: lanyard, clipboard, throws red pens / papers / pencils */const c=t%e.per,raise=c>35&&c<62;
+      shadow(x+10,8,e.y+e.h);hero(X+4,Y,e.face,.75,ASSP,{fire:raise});R(X+4+(e.face>0?6:4),Y+9,1,6,MGOLD);
+      const hx=X+4+(e.face>0?15:-3),hy=Y+9;if(raise){if(L===0)redPen(hx,hy,-.6);else if(L===1)sheet(hx,hy,7,5,.3);else pencil(hx,hy,-.6)}else rr(X+(e.face>0?2:10),Y+14,7,9,1,'#8a5a2a');
+      return true}
+    case'drone':{/* DEADLINE: a flying alarm clock */const cx=X+13,cy=Y+8,sh=(t>>2)&1?1:-1;
+      if(!WH){g.fillStyle='rgba(232,181,58,.16)';g.beginPath();g.arc(cx,cy,14,0,7);g.fill()}
+      g.fillStyle=col(REDPEN);g.beginPath();g.arc(cx-6+sh*.5,cy-7,3.4,0,7);g.arc(cx+6-sh*.5,cy-7,3.4,0,7);g.fill();
+      g.fillStyle=col(REDPEN);g.beginPath();g.arc(cx,cy,8,0,7);g.fill();g.fillStyle=col(PAPER);g.beginPath();g.arc(cx,cy,6.2,0,7);g.fill();
+      g.strokeStyle=col('#14142a');g.lineWidth=1.2;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.sin(t*.2)*5,cy-Math.cos(t*.2)*5);g.moveTo(cx,cy);g.lineTo(cx+2.6,cy+1);g.stroke();
+      R(cx-5,cy+7,2,3,'#3a3e48');R(cx+3,cy+7,2,3,'#3a3e48');return true}
+    case'roller':{/* REFERRAL: a red R badge rolling at you */shadow(x+8,7);const cx=X+8,cy=Y+8,a=e.x/7;
+      g.fillStyle=col('#8a1020');g.beginPath();g.arc(cx,cy,8,0,7);g.fill();g.fillStyle=col(REDPEN);g.beginPath();g.arc(cx,cy,6.6,0,7);g.fill();
+      g.save();g.translate(cx,cy);g.rotate(a);g.fillStyle=col('#f4f1e8');g.fillRect(-2.6,-4,1.8,8);g.fillRect(-2.6,-4,4,1.6);g.fillRect(-2.6,-.8,4,1.6);g.fillRect(1.2,-3,1.6,2.8);poly('#f4f1e8',[-.4,.6,1.4,.6,3,4,1.2,4]);g.restore();return true}
+    case'hopper':{/* EXAM QUESTION: a hopping question mark */const air=e.y<e.gy,c=t%e.per,pre=!air&&c>e.per-18,cx=X+10,by=Y+30,sq=pre?.75:air?1.1:1;shadow(x+10,air?6:9,e.gy+30);
+      g.save();g.translate(cx,by);g.scale(1,sq);
+      g.strokeStyle=col(MGOLDD);g.lineWidth=5.4;g.beginPath();g.arc(0,-20,6,Math.PI*1.05,Math.PI*2.35);g.lineTo(0,-10);g.stroke();
+      g.strokeStyle=col(MGOLD);g.lineWidth=3.6;g.beginPath();g.arc(0,-20,6,Math.PI*1.05,Math.PI*2.35);g.lineTo(0,-10);g.stroke();
+      g.fillStyle=col(MGOLD);g.beginPath();g.arc(0,-3.4,2.6,0,7);g.fill();g.restore();
+      const ex=e.face>0?1:-1;R(cx-4+ex,by-24*sq,2.4,2.4,'#14142a');R(cx+2+ex,by-24*sq,2.4,2.4,'#14142a');return true}
+    case'cit':{/* apprentices: stuck until you get them through */
+      if(e.freed){hero(x,e.y,-1,.75,APPP,{run:true,ph:tick*.4,cheer:true});return true}
+      shadow(x+6,6,e.gy+30);hero(x,e.y,(e.id&1)?1:-1,.75,STUCKP,{});
+      if(!WH){g.fillStyle='rgba(244,241,232,.9)';g.beginPath();g.arc(x+12,e.y-8,6,0,7);g.fill();g.beginPath();g.arc(x+7,e.y-1,1.6,0,7);g.fill();txt('?',x+12,e.y-12,MCHAR,8,'center');
+        if((tick+e.id*3)%50<30){g.fillStyle='#8ad0ff';g.fillRect(x+1,e.y+3+((tick>>2)%4),1.4,2)}}
+      return true}
+    case'skills':case'brief':case'exam':{const rage=e.hp<e.max/2,walk=e.st==='walk',per=rage?40:58,cyc=e.stT%per,
+        thr=(walk&&cyc>12&&cyc<30)||(e.st==='stack'&&e.stT%40>8&&e.stT%40<26),slam=(e.st==='slide'&&e.stT<34)||(e.st==='rain'&&e.stT<30),sw=walk&&e.mv?Math.sin(e.t/6)*.5:0;
+      shadow(x+17,16);g.save();g.translate(X+17,Y);g.scale(e.face,1);
+      limb(-6,42,-sw,14,5,'#2a2d34','#2a2d34','#15161a');limb(3,42,sw,14,5,'#3a3e48','#2a2d34','#15161a');
+      const armA=slam?-2.7:thr?-1.6:.3;limb(-14,24,slam?2.7:-.3,13,4,'#3a3e48','#262931',SKIN);limb(13,24,armA,13,4,'#3a3e48','#262931',SKIN);
+      const hand=[13+13*Math.sin(-armA),24+13*Math.cos(armA)];
+      if(e.k==='skills'){/* THE SKILLS TEST: a giant clipboard with a stopwatch */
+        rr(-16,6,32,40,3,'#8a5a2a');g.fillStyle=col(PAPER);g.fillRect(-13,11,26,33);R(-8,2,16,8,'#b9c2cc');R(-6,4,12,2,'#8a929c');
+        for(let r=0;r<4;r++){R(-11,22+r*5,3.4,3.4,'#5a5e68');R(-6,23+r*5,15,1,'#9aa4c0');const ok=(r+(e.hp|0))%3;R(-10.4,22.6+r*5,2.2,2.2,ok?'#2a9a4a':REDPEN)}
+        R(-11,13,22,6,MCHAR);R(-11,13,22,1.4,MGOLD);
+        const ec=rage?REDPEN:'#14142a';R(-7,14.6,4,2.6,ec);R(3,14.6,4,2.6,ec);
+        g.fillStyle=col('#d8dce4');g.beginPath();g.arc(-18,34,4.4,0,7);g.fill();g.strokeStyle=col('#14142a');g.lineWidth=1;g.beginPath();g.moveTo(-18,34);g.lineTo(-18+Math.sin(tick*.3)*3.4,34-Math.cos(tick*.3)*3.4);g.stroke();
+        if(thr||slam)redPen(hand[0],hand[1],-.5)}
+      else if(e.k==='brief'){/* THE ASSIGNMENT: a giant brief with a P/M/D grid and a folded corner */
+        g.fillStyle=col(PAPERD);g.fillRect(-15,4,30,42);g.fillStyle=col(PAPER);g.fillRect(-15,4,29,41);poly('#cfc9b8',[8,4,14,4,14,10]);
+        R(-13,7,20,5,MCHAR);R(-13,7,20,1,MGOLD);
+        for(let r=0;r<3;r++){const c3=['#8a92a4',MGOLD,'#2a9a4a'][r];R(-12+r*9,26,7,7,c3);R(-12+r*9,26,7,1,'rgba(255,255,255,.5)')}
+        g.fillStyle=col(PAPER);g.font='bold 6px monospace';g.textAlign='center';g.textBaseline='middle';['P','M','D'].forEach((c3,r)=>g.fillText(c3,-8.5+r*9,29.8));
+        for(let r=0;r<3;r++)R(-12,36+r*3,24,.8,'#9aa4c0');
+        const ec=rage?REDPEN:'#14142a';R(-8,15,4,3,ec);R(2,15,4,3,ec);poly('#14142a',[-9,13.4,-4,14.6,-4,15.2,-9,14.4]);poly('#14142a',[7,13.4,2,14.6,2,15.2,7,14.4]);R(-4,21,8,1.4,'#14142a');
+        if(thr||slam)sheet(hand[0],hand[1],8,6,.4)}
+      else{/* THE EXAM: an exam paper with a clock for a head, pencils for weapons */
+        g.fillStyle=col(PAPERD);g.fillRect(-14,16,28,30);g.fillStyle=col(PAPER);g.fillRect(-14,16,27,29);R(-12,19,24,3,MCHAR);for(let r=0;r<5;r++){R(-12,25+r*4,3,3,'#5a5e68');R(-7,26+r*4,18,.8,'#9aa4c0')}
+        g.fillStyle=col(REDPEN);g.beginPath();g.arc(-9,1,4,0,7);g.arc(9,1,4,0,7);g.fill();
+        g.fillStyle=col(rage?'#ffd0d0':PAPER);g.beginPath();g.arc(0,8,10,0,7);g.fill();g.strokeStyle=col('#14142a');g.lineWidth=1.6;g.beginPath();g.arc(0,8,10,0,7);g.stroke();
+        const mA=tick*(rage?.3:.15);g.lineWidth=1.4;g.beginPath();g.moveTo(0,8);g.lineTo(Math.sin(mA)*8,8-Math.cos(mA)*8);g.moveTo(0,8);g.lineTo(4,9);g.stroke();
+        R(-5,4,2.4,2.4,rage?REDPEN:'#14142a');R(3,4,2.4,2.4,rage?REDPEN:'#14142a');
+        if(thr||slam)pencil(hand[0],hand[1],-.5)}
+      g.restore();
+      if(e.shut){/* hiding behind a stack of logbooks / resubmissions / answer booklets */const bx=X+(e.face>0?22:-12),cl=[[MGOLD,'#8a5a2a'],[PAPER,PAPERD],[PAPER,'#9aa4c0']][L];
+        for(let r=0;r<5;r++){const by=GY-10-r*10;g.fillStyle=col(cl[1]);g.fillRect(bx-1+(r&1),by,20,10);g.fillStyle=col(cl[0]);g.fillRect(bx+(r&1),by+1,18,8)}}
+      return true}
+  }
+  return false}
+/* thrown things: red pens, assignment sheets, pencils; floor waves: red crosses, sliding papers, rolling pencils */
+function mgCoin(x,y){const L=mgL(),a=(tick+x)*.3;if(L===0)redPen(x+3.5,y+3.5,a);else if(L===1)sheet(x+3.5,y+3.5,9,6,a*.5);else pencil(x+3.5,y+3.5,a)}
+function mgWave(x,y){const L=mgL();if(L===0){g.strokeStyle=REDPEN;g.lineWidth=2.4;for(const dx of[0,8]){g.beginPath();g.moveTo(x+dx,y+4);g.lineTo(x+dx+6,y+11);g.moveTo(x+dx+6,y+4);g.lineTo(x+dx,y+11);g.stroke()}}
+  else if(L===1){sheet(x+3,y+10,11,4,0);sheet(x+10,y+9,11,4,.1)}else{pencil(x+3,y+10,tick*.4);pencil(x+11,y+10,tick*.4+1)}}
+/* graduation: out the other end */
+function mgWin(){
+  const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,'#2a4a8a');gr.addColorStop(.7,'#6a8ac8');gr.addColorStop(1,'#f0c070');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='#fff0c8';g.beginPath();g.arc(W-70,60,18,0,7);g.fill();
+  const fx=200,fw=240,fy=GY-84;g.fillStyle=MCHAR;g.fillRect(fx,fy,fw,84);g.fillStyle=MCHARD;g.fillRect(fx,fy,fw,8);
+  for(let r=0;r<2;r++)for(let c=0;c<7;c++){g.fillStyle=(c+r)%3?'#ffe0a0':'#2a2e36';g.fillRect(fx+12+c*32,fy+30+r*26,18,14)}
+  g.fillStyle=MGOLD;g.fillRect(fx+70,fy+12,100,14);txt('MGTS',fx+120,fy+15,MCHAR,8,'center');
+  g.fillStyle='#2a2e36';g.fillRect(0,GY,W,H-GY);g.fillStyle=MGOLD;g.fillRect(0,GY,W,3);
+  /* apprentices on the steps, hats in the air */
+  for(let k=0;k<4;k++){const ax=230+k*44;hero(ax,GY-30,k&1?-1:1,.75,APPP,{cheer:true})}
+  for(let k=0;k<6;k++){const t=((endT*1.2+k*40)%160)/160,hx=220+k*36+Math.sin(k)*10,hy=GY-40-Math.sin(t*Math.PI)*120;
+    g.save();g.translate(hx,hy);g.rotate(t*6+k);g.fillStyle='#14142a';g.fillRect(-6,-1.4,12,2.8);g.fillRect(-3,1,6,3);g.fillStyle=MGOLD;g.fillRect(4,0,1,5);g.restore()}
+  shadow(77,14);me(64,GY-64,1,1.6,{cheer:true});
+  g.save();g.translate(110,GY-90);g.fillStyle=PAPER;g.fillRect(-14,-6,28,12);g.fillStyle=PAPERD;g.beginPath();g.arc(-14,0,6,0,7);g.arc(14,0,6,0,7);g.fill();g.fillStyle=REDPEN;g.fillRect(-2,-6,4,12);g.restore();
+  const lines=[[XP?'APPRENTICESHIP COMPLETE. HE KNEW IT.':'APPRENTICESHIP COMPLETE.',C.bolt],
+    ['SKILLS SIGNED OFF. BTEC PASSED.',C.ink],
+    ['OUT THE OTHER END AND ONTO THE SHOP FLOOR.',C.ink],
+    ['APPRENTICES THROUGH '+freedAll+'/'+citAll,C.volt],
+    ['SCORE '+pad6(score),C.gold],
+    MODE.id==='corey'?['COREY MODE. DISTINCTION STAR.',C.hot]:['NOW TRY IT ON COREY MODE...','#ff3d5a']];
+  g.fillStyle='rgba(5,4,14,.4)';g.fillRect(0,8,W,Math.min(6,Math.max(0,((endT-40)/80|0)+1))*16+6);
+  lines.forEach((l,i)=>{if(endT>40+i*80)otxt(l[0],W/2,12+i*16,l[1],8,'center')});
+  if(endT>40+6*80&&tick%60<40)otxt('PRESS START',W/2,H-16,C.ink,8,'center');
+}
+const MGHINT=[['JUMP THE LOW PENS. LET THE HIGH ONES FLY.','FREE THE APPRENTICES. PASS THE SKILLS TEST.'],
+  ['JUMP THE LOW PAPERS. MIND THE DEADLINES.','FREE THE APPRENTICES. BEAT THE ASSIGNMENT.'],
+  ['JUMP THE LOW PENCILS. STAY CALM.','FREE THE APPRENTICES. PASS THE EXAM.']],
+  MGSTUN=['STUMPED!','EXTENSION!','PENS DOWN!'],MGSHUT=[['LOGGED',MGOLD],['RESUBMIT',PAPER],['SHH!',PAPER]];
+for(let i=0;i<3;i++)STAGES[M1+i].kit={bg:mgBG,pit:mgPit,ground:()=>{mgDecor();mgGround()},ent:mgE,win:mgWin,coin:mgCoin,wave:mgWave,say:MGSAY,who:' APPRENTICES',shut:MGSHUT[i],stun:MGSTUN[i],
+  hud:()=>[i<2?'MGTS  YEAR '+(i+1)+' OF 2':'MGTS  THE FINAL EXAM',MGOLD],hint:()=>[lobK()?kn('fire')+' THROWS SPANNERS. JUMP THE LOW ONES.':MGHINT[i][0],MGHINT[i][1]],
+  flag:'dv_mgts',over:'BACK TO DAY ONE OF YEAR 1',lob:()=>!XP&&CRHERO==='tech'?'sp':null};
 function drawWorld(){
   const S=STAGES[stage];drawBG(S);
   g.fillStyle=S.pit;g.fillRect(0,GY+2,W,H-GY);
@@ -1964,7 +2174,7 @@ function drawEra(){
     g.restore();
     txt(c[0],x+w/2,y+h-38,on?c[2]:C.dim,16,'center');txt(c[1],x+w/2,y+h-16,on?C.ink:'#6a6690',8,'center');
     if(on)poly(c[2],[x+w/2-6,y-8,x+w/2+6,y-8,x+w/2,y-2])});
-  if(CR)otxt('SECRET LEVEL: '+STAGES[CR].name,W/2,H-32,STAGES[CR].acc||BAKED,8,'center');
+  if(CR)otxt(secName(CR),W/2,H-32,STAGES[CR].acc||BAKED,8,'center');
   if(tick%60<40)otxt('< > CHOOSE    START / '+kn('fire')+' TO CONTINUE',W/2,H-14,C.dim,8,'center');
 }
 function drawHero(){
@@ -1973,15 +2183,15 @@ function drawHero(){
   [['DR. VOLT','THE ORIGINAL HERO','#35e0ff'],['THE TECH','MAINTENANCE, ON CALL',BAKED]].forEach((c,i)=>{const x=24+i*224,y=40,w=208,h=176,on=i===heroSel;
     g.fillStyle=on?c[2]:'#342e5e';g.fillRect(x,y,w,h);g.fillStyle=on?'#17123a':'#0e0c20';g.fillRect(x+2,y+2,w-4,h-4);
     g.save();g.beginPath();g.rect(x+4,y+4,w-8,h-48);g.clip();
-    const ti=CR===TII,bg=g.createLinearGradient(0,y+4,0,y+h-44);bg.addColorStop(0,ti?'#081012':'#1a0d08');bg.addColorStop(1,ti?'#1d3433':'#6a2e12');g.fillStyle=bg;g.fillRect(x+4,y+4,w-8,h-48);
-    g.fillStyle='#24262e';g.fillRect(x+4,y+24,w-8,4);for(let k=0;k<6;k++){const qx=x+18+((k*36+tick*.5)%(w-28));if(ti)tile(qx,y+21,10,3,k&1);else crumpet(qx,y+21,4,.38)}
+    const ti=CR===TII,mg=CR>=M1,bg=g.createLinearGradient(0,y+4,0,y+h-44);bg.addColorStop(0,mg?'#14161a':ti?'#081012':'#1a0d08');bg.addColorStop(1,mg?'#3a3420':ti?'#1d3433':'#6a2e12');g.fillStyle=bg;g.fillRect(x+4,y+4,w-8,h-48);
+    g.fillStyle='#24262e';g.fillRect(x+4,y+24,w-8,4);for(let k=0;k<6;k++){const qx=x+18+((k*36+tick*.5)%(w-28));if(mg)sheet(qx,y+21,10,6,0);else if(ti)tile(qx,y+21,10,3,k&1);else crumpet(qx,y+21,4,.38)}
     g.fillStyle='#7a808e';g.fillRect(x+4,y+h-50,w-8,6);
     if(i===0){const fr=on?'volt_run'+(1+((tick/5|0)%4)):'volt_idle';if(PAINT&&ART[fr])paint(fr,x+w/2,y+h-46,FH[fr]*1.75,1,{});else hero(x+w/2-16,y+h-130,1,2,VOLT,{run:on,ph:tick*.36})}
     else tech(x+w/2-16,y+h-130,1,2,{run:on,ph:tick*.36});
     g.restore();
     txt(c[0],x+w/2,y+h-38,on?c[2]:C.dim,16,'center');txt(c[1],x+w/2,y+h-16,on?C.ink:'#6a6690',8,'center');
     if(on)poly(c[2],[x+w/2-6,y-8,x+w/2+6,y-8,x+w/2,y-2])});
-  otxt('SECRET LEVEL: '+STAGES[CR||CRI].name,W/2,H-32,STAGES[CR||CRI].acc||BAKED,8,'center');
+  otxt(secName(CR||CRI),W/2,H-32,STAGES[CR||CRI].acc||BAKED,8,'center');
   if(tick%60<40)otxt('< > CHOOSE    START / '+kn('fire')+' TO PLAY',W/2,H-14,C.dim,8,'center');
 }
 function drawSelect(){
@@ -1996,7 +2206,7 @@ function drawSelect(){
     txt('BEST '+pad6(HI[m.id]),c.x+c.w/2,c.y+40,on?C.gold:'#5a5680',8,'center')});
   const m=MODES[sel];
   m.rules.forEach((r,i)=>{const y=106+i*15;g.fillStyle=m.col;g.fillRect(40,y+2,4,4);otxt(r,52,y,i===m.rules.length-1&&m.id==='corey'?C.hot:C.ink)});
-  if(CR)otxt('SECRET LEVEL: '+STAGES[CR].name,W/2,H-32,STAGES[CR].acc||BAKED,8,'center');
+  if(CR)otxt(secName(CR),W/2,H-32,STAGES[CR].acc||BAKED,8,'center');
   if(tick%60<40)otxt('< > CHOOSE    START / '+kn('fire')+' TO PLAY',W/2,H-14,C.dim,8,'center');
 }
 function drawTitle(){
@@ -2016,7 +2226,7 @@ function drawTitle(){
 }
 function drawCard(){
   const S=STAGES[stage];if(cardVid){g.clearRect(0,0,W,H);const vg=g.createLinearGradient(0,0,0,H);vg.addColorStop(0,'rgba(5,4,14,.55)');vg.addColorStop(.5,'rgba(5,4,14,.25)');vg.addColorStop(1,'rgba(5,4,14,.7)');g.fillStyle=vg;g.fillRect(0,0,W,H)}else{g.fillStyle='#05040e';g.fillRect(0,0,W,H)}
-  txt(MODE.name+' MODE',W/2,32,MODE.col,8,'center');txt(S.secret?'SECRET LEVEL':'STAGE '+(stage+1),W/2,50,S.secret?(S.acc||BAKED):C.dim,8,'center');txt(S.name,W/2+2,72,C.hot,24,'center');txt(S.name,W/2,70,C.bolt,24,'center');
+  txt(MODE.name+' MODE',W/2,32,MODE.col,8,'center');txt(S.secret?(S.tag||'SECRET LEVEL'):'STAGE '+(stage+1),W/2,50,S.secret?(S.acc||BAKED):C.dim,8,'center');txt(S.name,W/2+2,72,C.hot,24,'center');txt(S.name,W/2,70,C.bolt,24,'center');
   const CL=XP?(S.xcard||XPCARD[stage]):(S.vcard&&!isTech()?S.vcard:S.card);CL.forEach((l,i)=>{if(cardT>30+i*30)txt(l,W/2,112+i*16,i===CL.length-1?C.gold:C.ink,8,'center')});
   if(cardT>20&&S.kit){const h=S.kit.hint();txt(h[0],W/2,168,CREAM,8,'center');txt(h[1],W/2,184,'#b9b4e0',8,'center')}
   else if(cardT>20){const qt=qText(stage),b=QLOG[stage];
@@ -2059,12 +2269,12 @@ function render(){
     else{
       if(PAINT)grade();
       drawHUD();
-      if(state==='clear'){shade(.62);txt(XP?'TOLD YOU SO.':'STAGE CLEAR',W/2,52,C.bolt,24,'center');
-        if(clearT>30)txt('CITIZENS FREED  '+citFreed+'/'+citN,W/2,90,C.ink,8,'center');
+      if(state==='clear'){shade(.62);{const S2=STAGES[stage];txt(S2.cleared||(XP?'TOLD YOU SO.':'STAGE CLEAR'),W/2,52,C.bolt,S2.cleared?16:24,'center')}
+        if(clearT>30)txt((SK()?SK().who.trim():'CITIZENS')+' FREED  '+citFreed+'/'+citN,W/2,90,C.ink,8,'center');
         if(clearT>55)txt('CHARGE BONUS  '+bonus*MODE.mult,W/2,104,C.volt,8,'center');
-        if(clearT>80)txt('SIDE QUESTS',W/2,126,C.gold,8,'center');
+        if(!isSec()){if(clearT>80)txt('SIDE QUESTS',W/2,126,C.gold,8,'center');
         ['LOST FUSE','RESCUE ALL',QNAME[QCH[stage]][0]].forEach((l,j)=>{if(clearT<=100+j*25)return;const y=142+j*15,on=Q.res>>j&1;
-          qStar(110,y+3,on,j);txt(l,124,y,on?C.ink:C.dim);txt(Q.fresh>>j&1?'NEW! +'+3000*MODE.mult:on?'+'+3000*MODE.mult:'MISSED',W-110,y,Q.fresh>>j&1?C.bolt:on?C.volt:'#6a6690',8,'right')});
+          qStar(110,y+3,on,j);txt(l,124,y,on?C.ink:C.dim);txt(Q.fresh>>j&1?'NEW! +'+3000*MODE.mult:on?'+'+3000*MODE.mult:'MISSED',W-110,y,Q.fresh>>j&1?C.bolt:on?C.volt:'#6a6690',8,'right')});}
         if(clearT>190)txt('NEXT: '+STAGES[stage+1].name,W/2,200,C.gold,8,'center')}
       if(state==='over'){
         if(MODE.id==='corey'){shade(.75);txt('GAME OVER',W/2,60,C.hot,24,'center');txt('COREY MODE SHOWS NO MERCY',W/2,104,C.ink,8,'center');txt(SK()?SK().over:'BACK TO STAGE 1: VOLT STREET',W/2,122,C.gold,8,'center');
@@ -2082,8 +2292,8 @@ let last=0,acc=0;
 /* the cabinet banner follows the game: Dr. Volt & the Golden Boy, or the crumpet level with whoever is fighting Dr Mould */
 let mqKey='';
 /* each secret level: banner title, its villain, text colour, accent */
-const MQ=()=>({[CRI]:['THE CRUMPET WORKS','DR. MOULD','#fff2df','#f45128','244,81,40'],[TII]:['TICO TILE WORKS',"D'EEEK",'#f2f0ea','#3fc1c0','63,193,192']});
-function syncMarquee(){const m=CR!==false&&state!=='title'?MQ()[CR]:null,tech=state==='hero'?heroSel===1:CRHERO==='tech';
+const MQ=()=>({[CRI]:['THE CRUMPET WORKS','DR. MOULD','#fff2df','#f45128','244,81,40'],[TII]:['TICO TILE WORKS',"D'EEEK",'#f2f0ea','#3fc1c0','63,193,192'],[M1]:['MGTS','THE SKILLS TEST','#f4f1e8','#e8b53a','232,181,58'],[M2]:['MGTS','THE ASSIGNMENT','#f4f1e8','#e8b53a','232,181,58'],[M3]:['MGTS','THE EXAM','#f4f1e8','#e8b53a','232,181,58']});
+function syncMarquee(){const m=CR!==false&&state!=='title'?MQ()[isSec()&&MQ()[stage]?stage:CR]:null,tech=state==='hero'?heroSel===1:CRHERO==='tech';
   const h=m?m[0]:XP?'DR. X-PERT':'DR. VOLT',p=m?(XP?'DR. X-PERT':tech?'THE TECH':'DR. VOLT')+' VS '+m[1]:'& THE GOLDEN BOY',k=h+'|'+p;
   if(k===mqKey)return;mqKey=k;const H1=document.querySelector('.marquee h1'),P1=document.querySelector('.marquee p');
   if(H1){H1.textContent=h;H1.style.color=m?m[2]:'';H1.style.textShadow=m?'.12em .12em 0 '+m[3]+',0 0 18px rgba('+m[4]+',.45)':''}if(P1){P1.textContent=p;P1.style.color=m?m[3]:''}}
@@ -2103,7 +2313,7 @@ window.DV={
   qReset(){QLOG.fill(0);store.set('dv_quests','')},
   NET,get TOP(){return TOP},set TOP(v){TOP=v},loadTop,get ini(){return ini},get iniPos(){return iniPos},PID,
   info(){return{state,stage,score,lives,hp:P.hp,x:Math.round(P.x),y:Math.round(P.y),cam:Math.round(camX),ens:ens.length,boss:boss?boss.hp:null,bossOn,storm:P.storm,L,arenaX,mode:MODE.id,field:P.field,slow:P.slow,seek:P.seek,power:P.power,bossMax:boss?boss.max:null,stun:boss?boss.stun:0,crn:CRN,bst:boss?boss.st:null,shut:boss?!!boss.shut:false}},
-  P,K,press,release,CRI,bsite(i){setBSite(i)},
+  P,K,press,release,CRI,M1,mgts(i){CR=M1;stage=M1+(i||0);lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},bsite(i){setBSite(i)},
   tico(){CR=TII;stage=TII;lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},TII,
   crumpet(){CR=CRI;stage=CRI;lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},
   get CR(){return CR},get convs(){return convs},get bolts(){return bolts},get endT(){return endT},set endT(v){endT=v}
