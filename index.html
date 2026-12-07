@@ -261,7 +261,7 @@ function xpert(x,y,face,sc,pal,o){
 /* the game always opens as Dr. Volt vs the Golden Boy; X-Pert lasts only until the page is reloaded */
 let XP=false,secretT=0,secretN=0,codeBuf='';store.set('dv_xp','0');
 let CR=false,CRN=0,convs=[],CRHERO='volt',heroSel=0;const CRW=String.fromCharCode(...[84,69,66,90,71,82,67].map(c=>c^23)),isCr=()=>stage===CRI,isSec=()=>!!(STAGES[stage]&&STAGES[stage].secret),SK=()=>STAGES[stage]&&STAGES[stage].kit,isTech=()=>isSec()&&!XP&&CRHERO==='tech',lobK=()=>{const k=SK();return k?k.lob():null},
-  TIW=String.fromCharCode(...[67,94,84,88].map(c=>c^23)),MGW=String.fromCharCode(...[90,80,67,68].map(c=>c^23));let mFlip=false;
+  TIW=String.fromCharCode(...[67,94,84,88].map(c=>c^23)),MGW=String.fromCharCode(...[90,80,67,68].map(c=>c^23)),SMW=String.fromCharCode(...[90,82,80,80,94,67,67].map(c=>c^23));let mFlip=false;
 const SEC=[84,88,69,82,78],secOK=s=>s.length===SEC.length&&SEC.every((c,i)=>(s.charCodeAt(i)^23)===c);
 const XPSAY=['ACTUALLY...','WRONG WAY!',"I'D DO IT DIFFERENTLY",'IN MY INDUSTRY...','LET ME EXPLAIN','HAVE YOU TRIED...?','TECHNICALLY...','I READ ABOUT THIS'];
 const XPCARD=[['11:42 PM.','THE GOLDEN BOY IS DRAINING THE CITY.','HE IS DOING IT WRONG.'],['NEVER WORKED IN A FOUNDRY.','STILL KNOWS HOW TO RUN ONE.'],
@@ -272,7 +272,7 @@ const XPCARD=[['11:42 PM.','THE GOLDEN BOY IS DRAINING THE CITY.','HE IS DOING I
 function setXP(v){XP=v;store.set('dv_xp',v?'1':'0');secretT=200;const h=document.querySelector('.marquee h1');if(h)h.textContent=v?'DR. X-PERT':'DR. VOLT';
   if(v)tel('secret');SFX.free();SFX.start();flashT=20;shake=8}
 function startCrumpet(){startSecret(CRI)}
-const secName=i=>STAGES[i].set==='mgts'?'SECRET: MGTS TRAINING CENTRE (3 LEVELS)':'SECRET LEVEL: '+STAGES[i].name;
+const secName=i=>STAGES[i].set==='smeg'?'SECRET: SMEGGITT AEROSPACE (5 LEVELS)':STAGES[i].set==='mgts'?'SECRET: MGTS TRAINING CENTRE (3 LEVELS)':'SECRET LEVEL: '+STAGES[i].name;
 function startSecret(i){CR=i;SFX.free();SFX.start();flashT=20;shake=8;sel=MODES.indexOf(MODE);tapPick=-1;if(artOK){eraSel=PAINT?1:0;state='era'}else state='select'}
 function drawSecret(){g.fillStyle='rgba(5,4,14,.7)';g.fillRect(0,96,W,62);
   txt(XP?'SECRET UNLOCKED':'SECRET OFF',W/2,106,tick&8?C.hot:C.bolt,8,'center');txt(XP?'DR. X-PERT':'DR. VOLT IS BACK',W/2,122,C.bolt,16,'center');
@@ -506,7 +506,7 @@ const kn=a=>{const c=(KEYS[a]||[]).find(Boolean);return c?keyName(c,false).slice
 const escH=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
 const SECW=String.fromCharCode(...SEC.map(c=>c^23));
 /* while a secret code is being typed on the title screen, its letters do nothing else */
-const inCode=()=>{for(const w of[CRW,SECW,TIW,MGW])for(let n=Math.min(w.length-1,codeBuf.length);n>=2;n--)if(codeBuf.endsWith(w.slice(0,n)))return true;return false};
+const inCode=()=>{for(const w of[CRW,SECW,TIW,MGW,SMW])for(let n=Math.min(w.length-1,codeBuf.length);n>=2;n--)if(codeBuf.endsWith(w.slice(0,n)))return true;return false};
 function press(k){if(k==='start'){JP.start=1;return}if(!K[k])JP[k]=1;K[k]=1}
 function release(k){if(k!=='start')K[k]=0}
 addEventListener('keydown',e=>{
@@ -518,6 +518,7 @@ addEventListener('keydown',e=>{
     if(secOK(codeBuf.slice(-5))){codeBuf='';setXP(!XP);return}
     if(codeBuf===CRW){codeBuf='';e.preventDefault();audio();startCrumpet();return}
     if(codeBuf.endsWith(TIW)){codeBuf='';e.preventDefault();audio();startSecret(TII);return}
+    if(codeBuf.endsWith(SMW)){codeBuf='';e.preventDefault();audio();if(mFlip)toggleSound();mFlip=false;startSecret(S1);return}
     if(codeBuf.endsWith(MGW)){codeBuf='';e.preventDefault();audio();if(mFlip)toggleSound();mFlip=false;startSecret(M1);return}
     if(inCode()){e.preventDefault();return}}
   const k=MAP[e.code];
@@ -559,7 +560,7 @@ if(XP){const h=document.querySelector('.marquee h1');if(h)h.textContent='DR. X-P
     const box=document.createElement('form');box.id='dv-code';box.setAttribute('style','position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:50;background:#16132a;border:2px solid #342e5e;border-radius:10px;padding:14px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 40px rgba(0,0,0,.6)');
     box.innerHTML='<input aria-label="Secret code" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ENTER CODE" style="font:12px var(--font-arcade);background:#0b0a14;color:#ffe14a;border:1px solid #342e5e;border-radius:6px;padding:10px;width:150px"><button class="s">OK</button>';
     document.body.appendChild(box);const inp=box.querySelector('input');inp.focus();
-    box.addEventListener('submit',ev=>{ev.preventDefault();const v=inp.value.trim().toUpperCase();box.remove();if(secOK(v)){audio();if(state!=='title')toTitle();setXP(!XP)}else if(v===CRW){audio();if(state!=='title')toTitle();startCrumpet()}else if(v===TIW){audio();if(state!=='title')toTitle();startSecret(TII)}else if(v===MGW){audio();if(state!=='title')toTitle();startSecret(M1)}});
+    box.addEventListener('submit',ev=>{ev.preventDefault();const v=inp.value.trim().toUpperCase();box.remove();if(secOK(v)){audio();if(state!=='title')toTitle();setXP(!XP)}else if(v===CRW){audio();if(state!=='title')toTitle();startCrumpet()}else if(v===TIW){audio();if(state!=='title')toTitle();startSecret(TII)}else if(v===MGW){audio();if(state!=='title')toTitle();startSecret(M1)}else if(v===SMW||v==='SMEGGITT'){audio();if(state!=='title')toTitle();startSecret(S1)}});
     inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape')box.remove()})})}
 sfxBtn.addEventListener('click',toggleSfx);
 /* ---------- the KEYS panel: click a box, press a key ---------- */
@@ -628,6 +629,19 @@ const M1=TII+1,M2=M1+1,M3=M1+2;
 STAGES.push({name:'THE WORKSHOP',tag:'MGTS  YEAR 1 OF 2',next:1,cleared:'YEAR 1: SKILLS SIGNED OFF',card:['MGTS TRAINING CENTRE. YEAR 1.','SKILLS TO LEARN. ASSESSMENTS TO PASS.','GET THE APPRENTICES THROUGH.'],xcard:['HAS NEVER HELD A FILE.','WILL ASSESS EVERYONE ANYWAY.'],sky:['#101216','#1c1f25','#2a2e36'],boss:'THE SKILLS TEST',th:12,bk:'skills',tr:1.0,lvl:4,len:5200,secret:1,set:'mgts',acc:'#e8b53a',noconv:1,far:'#14161a',mid:'#1c1f25',near:'#2a2e36',win:'#e8b53a',gtop:'#6a7078',gmid:'#4a4e56',gfill:'#1e2026',pit:'#08090c',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],df:.32});
 STAGES.push({name:'THE CLASSROOM',tag:'MGTS  YEAR 2 OF 2',next:1,cleared:'YEAR 2: ASSIGNMENTS IN',card:['YEAR 2. THE BTEC.','ASSIGNMENTS, DEADLINES, CRITERIA.','P, M, D: GET THEM IN ON TIME.'],xcard:['HAS MARKED HIS OWN WORK.','DISTINCTION, APPARENTLY.'],sky:['#1a2030','#263044','#36425a'],boss:'THE ASSIGNMENT',th:12,bk:'brief',tr:1.06,lvl:5,len:5200,secret:1,set:'mgts',acc:'#e8b53a',noconv:1,far:'#14161a',mid:'#1c1f25',near:'#2a2e36',win:'#e8b53a',gtop:'#6a7078',gmid:'#4a4e56',gfill:'#1e2026',pit:'#08090c',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],df:.32});
 STAGES.push({name:'THE EXAM HALL',tag:'MGTS  THE FINAL TEST',card:['THE FINAL TEST.','SILENCE. TURN OVER YOUR PAPER.','PASS IT AND YOU ARE OUT THE OTHER END.'],xcard:['FINISHED IN TEN MINUTES.','WILL TELL YOU ABOUT IT.'],sky:['#17110c','#261c14','#36281c'],boss:'THE EXAM',th:12,bk:'exam',tr:1.122,lvl:6,len:5200,secret:1,set:'mgts',acc:'#e8b53a',noconv:1,far:'#14161a',mid:'#1c1f25',near:'#2a2e36',win:'#e8b53a',gtop:'#6a7078',gmid:'#4a4e56',gfill:'#1e2026',pit:'#08090c',gap:.6,sp:132,types:['goon','drone','roller','tosser','goon','hopper'],df:.32});
+/* ---------- SMEGGITT (secret set, code MEGGITT): five levels at an aerospace works in Coventry - brakes, fire, fuel, engines, then the hangar ---------- */
+const S1=M3+1,SMBASE={th:12,secret:1,set:'smeg',acc:'#ffc20e',noconv:1,far:'#0c1626',mid:'#12203a',near:'#1a2c4a',win:'#ffc20e',gtop:'#7a8494',gmid:'#4a525e',gfill:'#141a24',pit:'#06080c',gap:.6,sp:132};
+[{name:'THE BRAKE SHOP',tag:'SMEGGITT  LEVEL 1 OF 5',next:1,cleared:'BRAKES SIGNED OFF',card:['SMEGGITT AEROSPACE, COVENTRY. 6 AM.','THE BRAKE LINE IS DOWN. CALL MAINTENANCE.','THE HOT BRAKE WILL NOT COOL DOWN.'],vcard:['SMEGGITT AEROSPACE, COVENTRY. 6 AM.','THE BRAKE LINE IS DOWN. CALL DR. VOLT.','THE HOT BRAKE WILL NOT COOL DOWN.'],xcard:['HAS NEVER CHANGED A BRAKE.','KNOWS THE TORQUE FIGURE ANYWAY.'],
+   sky:['#120a08','#2a1610','#4a2414'],boss:'THE HOT BRAKE',bk:'hotbrake',tr:1.059,lvl:4,len:5200,df:.3,types:['goon','drone','roller','tosser','goon','hopper']},
+ {name:'THE FIRE LAB',tag:'SMEGGITT  LEVEL 2 OF 5',next:1,cleared:'FIRE TEST PASSED',card:['THE FIRE AND OVERHEAT LAB.','EVERY DETECTOR LOOP HAS TRIPPED.','THE OVERHEAT IS LOOSE IN THE TEST RIG.'],xcard:['HAS NEVER LIT A BURNER.','HAS NOTES FOR THE FIRE.'],
+   sky:['#140608','#2a0c10','#4a1418'],boss:'THE OVERHEAT',bk:'overheat',tr:1.0,lvl:5,len:5300,df:.34,types:['goon','drone','tosser','roller','hopper','goon']},
+ {name:'THE FUEL TANK',tag:'SMEGGITT  LEVEL 3 OF 5',next:1,cleared:'LEAK FOUND AND FIXED',card:['FUEL SYSTEMS. THE BLADDER SHOP.','SOMETHING IS LEAKING. SOMETHING BIG.','FIND THE DRIP BEFORE IT FINDS YOU.'],xcard:['HAS NEVER SEEN A BAG TANK.','CAN SMELL A LEAK FROM HERE.'],
+   sky:['#0c1014','#16202a','#24323e'],boss:'THE BIG LEAK',bk:'bigleak',tr:1.122,lvl:6,len:5400,df:.38,types:['hopper','goon','drone','roller','tosser','hopper']},
+ {name:'THE TEST CELL',tag:'SMEGGITT  LEVEL 4 OF 5',next:1,cleared:'VIBES WITHIN LIMITS',card:['THE ENGINE TEST CELL. FULL POWER.','THE SENSORS ARE OFF THE SCALE.','THE WOBBLE IS SHAKING THE PLACE APART.'],xcard:['HAS NEVER RUN AN ENGINE.','THINKS IT SOUNDS A BIT OFF.'],
+   sky:['#0a0e14','#141c28','#202c3c'],boss:'THE WOBBLE',bk:'wobble',tr:.944,lvl:7,len:5500,df:.42,types:['drone','goon','roller','tosser','drone','hopper','goon']},
+ {name:'THE HANGAR',tag:'SMEGGITT  LEVEL 5 OF 5',card:['THE HANGAR. AOG: AIRCRAFT ON GROUND.','IT FLIES AT DAWN. NOBODY GOES HOME.','THE GREMLIN KING IS IN THE UNDERCARRIAGE.'],xcard:['HAS NEVER SIGNED A LOGBOOK.','WILL SIGN THIS ONE ANYWAY.'],
+   sky:['#060a18','#101a34','#1c2c52'],boss:'THE GREMLIN KING',bk:'gremlin',tr:1.189,lvl:8,len:5800,df:.46,types:['tosser','goon','drone','roller','hopper','tosser','goon']}
+].forEach(s=>STAGES.push(Object.assign({},SMBASE,s)));
 /* ---------- bakery site picker: the crumpet level can be set at any of the real bakery towns ---------- */
 const BSITES=[['bolton','BOLTON'],['wednesbury','WEDNESBURY'],['burnley','BURNLEY'],['wakefield','WAKEFIELD'],['stockton','STOCKTON'],['newburn','NEWBURN'],['eastwood','EASTWOOD'],['lanark','BELLSHILL'],['enfield','ENFIELD']];
 let bSite=clamp(+store.get('dv_bsite','2'),0,BSITES.length-1),bsSel=bSite;if(isNaN(bSite))bSite=2;
@@ -865,6 +879,7 @@ function spawnBoss(){
   else if(bk==='blimp')Object.assign(e,{k:'blimp',w:40,h:22,hp:40,pts:18000,x:arenaX+W/2-20,y:100,ph:0});
   else if(bk==='mirror')Object.assign(e,{k:'mirror',w:19,h:48,hp:54,pts:19000,x:arenaX+W-60,y:GY-48,ground:true,vy:0,jq:0,pj:false,mv:0,fireT:0,shots:0});
   else if(bk==='skills'||bk==='brief'||bk==='exam')Object.assign(e,{k:bk,w:34,h:56,hp:{skills:50,brief:56,exam:64}[bk],pts:24000,x:arenaX+W-96,y:GY-56,st:'walk',stT:0,n:0,n2:0,mv:0,shut:false});
+  else if(['hotbrake','overheat','bigleak','wobble','gremlin'].includes(bk))Object.assign(e,{k:bk,w:34,h:56,hp:{hotbrake:50,overheat:54,bigleak:58,wobble:62,gremlin:70}[bk],pts:{hotbrake:24000,overheat:25000,bigleak:26000,wobble:27000,gremlin:30000}[bk],x:arenaX+W-96,y:GY-56,st:'walk',stT:0,n:0,n2:0,mv:0,shut:false});
   else if(bk==='deeek')Object.assign(e,{k:'deeek',w:24,h:58,hp:60,pts:22000,x:arenaX+W-90,y:GY-58,st:'walk',stT:0,n:0,n2:0,mv:0,shut:false});
   else if(bk==='mould')Object.assign(e,{k:'mould',w:34,h:60,hp:46,pts:20000,x:arenaX+W-96,y:GY-60,st:'walk',stT:0,n:0,mv:0,shut:false});
   else Object.assign(e,{k:'gold',w:24,h:56,hp:56,pts:25000,y:80,st:'hover',stT:0,vx:0,vy:0,flip:0});
@@ -1019,6 +1034,7 @@ function updEnemy(e){
         gbolt(bx,by,e.face*4.6,0);if(rage&&e.shots%3===0){gbolt(bx,by,e.face*4,-.9);gbolt(bx,by,e.face*4,.9)}SFX.zap()}
       break}
     case'skills':case'brief':case'exam':
+    case'hotbrake':case'overheat':case'bigleak':case'wobble':case'gremlin':
     case'deeek':{/* D'EEEK: flings tiles flat and fast (high ones fly over you, low ones must be jumped),
                     then either rains a stack down on you, skids tiles along the floor, or hides behind tile boxes */
       const rage=e.hp<e.max/2,lo=arenaX+8,hiX=arenaX+W-e.w-8;e.stT++;e.mv=0;
@@ -1907,6 +1923,243 @@ const MGHINT=[['JUMP THE LOW PENS. LET THE HIGH ONES FLY.','FREE THE APPRENTICES
 for(let i=0;i<3;i++)STAGES[M1+i].kit={bg:mgBG,pit:mgPit,ground:()=>{mgDecor();mgGround()},ent:mgE,win:mgWin,coin:mgCoin,wave:mgWave,say:MGSAY,who:' APPRENTICES',shut:MGSHUT[i],stun:MGSTUN[i],
   hud:()=>[i<2?'MGTS  YEAR '+(i+1)+' OF 2':'MGTS  THE FINAL EXAM',MGOLD],hint:()=>[lobK()?kn('fire')+' THROWS SPANNERS. JUMP THE LOW ONES.':MGHINT[i][0],MGHINT[i][1]],
   flag:'dv_mgts',over:'BACK TO DAY ONE OF YEAR 1',lob:()=>!XP&&CRHERO==='tech'?'sp':null};
+/* ---------- SMEGGITT (secret set, code MEGGITT): an aerospace works in Coventry. Level by level: carbon brakes, fire and overheat detection,
+   fuel bladders and gauging, engine sensing and ice protection, then the hangar. Navy and safety yellow, plain lettering, no logos. ---------- */
+const SYEL='#ffc20e',SYELD='#b8860b',SNAVY='#0f2340',SNAVYD='#08152a',SGRM='#5aa83a',SGRMD='#3a7a22',HOTO='#ff7a2a',FUEL='#e8a020',ICE='#bfe8ff';
+const smL=()=>clamp(stage-S1,0,4);
+const ENGP={skin:SKIN,skinD:SKIND,hair:'#3a2a1a',hairD:'#24180e',mouth:'#8a5a48',coat:SNAVY,coatD:SNAVYD,suit:SYEL,leg:SNAVY,legD:SNAVYD,boot:'#14142a',hand:SKIN,eye:'#14142a'};
+const SMSAY=['SIGNED FOR!','SERVICEABLE!','CHEERS, CHIEF!','TORQUED UP!','BACK ON THE LINE!'];
+const SMSECTS=[
+  [[150,'CARBON DISCS','HANDLE WITH CARE'],[1150,'THE FURNACES','HOT FOR WEEKS'],[2150,'WHEEL BAY','MIND THE TYRES'],[3150,'BRAKE DYNO','STOPPING POWER'],[4050,'HEAT STACK','STILL GLOWING']],
+  [[150,'DETECTOR LOOPS','FIRE AND OVERHEAT'],[1150,'SMOKE TEST','CAN YOU SEE IT?'],[2150,'BLEED AIR','LEAK DETECTION'],[3150,'SUPPRESSION','BOTTLES ARMED'],[4050,'ENGINE NACELLE','HOTTEST BIT']],
+  [[150,'BAG TANKS','FLEXIBLE FUEL CELLS'],[1150,'GAUGING','HOW MUCH IS LEFT?'],[2150,'INERTING','NO SPARKS'],[3150,'PRESSURE TEST','HOLD FOR 10'],[4050,'TANK ENTRY','CONFINED SPACE']],
+  [[150,'SPEED SENSORS','COUNT THE TEETH'],[1150,'TEMP PROBES','EGT RISING'],[2150,'VIBRATION','BALANCE THE FAN'],[3150,'ICE PROTECTION','HEATER MATS ON'],[4050,'TEST BED','FULL THRUST']],
+  [[150,'TOOL CONTROL','COUNT THEM OUT'],[1150,'HYDRAULICS','3000 PSI'],[2150,'LANDING GEAR','GEAR DOWN'],[3150,'TORQUE CHECK','CLICK, NOT CRUNCH'],[4050,'THE LOGBOOK','SIGN IT OFF']]];
+const SMARENA=[['RTO TEST','REJECTED TAKE-OFF'],['FLAME TEST','1100 C FOR 15 MINS'],['LEAK TEST','FIND THE DRIP'],['ENGINE RUN','TOO MUCH VIBES'],['RELEASE','TO SERVICE']];
+const SMBAN=[['SMEGGITT','CARBON BRAKES','STOPPING POWER','COVENTRY','ZERO DEFECTS','SAFETY FIRST'],
+  ['SMEGGITT','FIRE PROTECTION','DETECT. SUPPRESS.','HOT WORK PERMIT','SAFETY FIRST','COVENTRY'],
+  ['SMEGGITT','FUEL SYSTEMS','NO NAKED FLAMES','EARTH THE TANK','SAFETY FIRST','COVENTRY'],
+  ['SMEGGITT','SENSING','EAR DEFENDERS ON','KEEP CLEAR','RUN IN PROGRESS','COVENTRY'],
+  ['SMEGGITT','AOG','NO FOD','TOOLS COUNTED?','FLIES AT DAWN','COVENTRY']];
+const SCREEN=['VIB 0.4 IPS','N1 98%','EGT 640 C','VIB 1.9 IPS!','ICE: ON','N2 101%'];
+/* props */
+function disc(x,y,r,glow){g.fillStyle=col('#141418');g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle=col(glow?HOTO:'#3a3a44');g.beginPath();g.arc(x,y,r*.78,0,7);g.fill();
+  g.fillStyle=col('#141418');g.beginPath();g.arc(x,y,r*.42,0,7);g.fill();if(glow){g.fillStyle='rgba(255,200,80,.5)';g.beginPath();g.arc(x-r*.3,y-r*.3,r*.18,0,7);g.fill()}}
+function fireball(x,y,s){if(!WH){const lg=g.createRadialGradient(x,y,1,x,y,s*2);lg.addColorStop(0,'rgba(255,160,40,.5)');lg.addColorStop(1,'rgba(255,80,20,0)');g.fillStyle=lg;g.fillRect(x-s*2,y-s*2,s*4,s*4)}
+  g.fillStyle=col('#d8401a');g.beginPath();g.arc(x,y,s,0,7);g.fill();g.fillStyle=col(HOTO);g.beginPath();g.arc(x,y-.5,s*.7,0,7);g.fill();g.fillStyle=col('#ffe07a');g.beginPath();g.arc(x,y-1,s*.35,0,7);g.fill()}
+function fdrop(x,y,s,c){g.fillStyle=col(c||FUEL);g.beginPath();g.arc(x,y+s*.3,s,0,Math.PI);g.lineTo(x,y-s*1.3);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.45)';g.fillRect(x-s*.5,y,1,1.4)}
+function iceChunk(x,y,a){g.save();g.translate(x,y);g.rotate(a);poly('#7ab8d8',[-4,-2,-1,-4,4,-3,4,2,0,4,-4,2]);poly(ICE,[-3,-2,-1,-3,3,-2,2,1,-1,2]);g.fillStyle='#fff';g.fillRect(-1,-2,1.4,1.4);g.restore()}
+function hexNut(x,y,r,a){g.fillStyle=col('#9aa2ae');g.beginPath();for(let k=0;k<6;k++){const q=a+k*1.047;g.lineTo(x+Math.cos(q)*r,y+Math.sin(q)*r)}g.closePath();g.fill();
+  g.fillStyle=col('#d0d6de');g.fillRect(x-r*.6,y-r*.7,r*.6,1);g.fillStyle=col('#2a2e36');g.beginPath();g.arc(x,y,r*.42,0,7);g.fill()}
+function wheelS(x,y,r,a){g.fillStyle=col('#141418');g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle=col('#2a2a30');for(let k=0;k<10;k++){const q=a+k*.628;g.fillRect(x+Math.cos(q)*(r-1.4)-.8,y+Math.sin(q)*(r-1.4)-.8,1.6,1.6)}
+  g.fillStyle=col('#b9c2cc');g.beginPath();g.arc(x,y,r*.55,0,7);g.fill();g.fillStyle=col('#6a7078');for(let k=0;k<5;k++){const q=a+k*1.257;g.fillRect(x+Math.cos(q)*r*.32-.7,y+Math.sin(q)*r*.32-.7,1.4,1.4)}}
+function spanner(x,y,a,s){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.fillStyle=col('#9aa2ae');g.fillRect(-7,-1.2,12,2.4);g.beginPath();g.arc(6,0,3,0,7);g.fill();g.fillStyle=col('#05040e');g.fillRect(6,-1,4,2);g.restore()}
+function jet(x,y,s,c,c2){/* a twin-engine airliner seen side-on */g.save();g.translate(x,y);g.scale(s,s);
+  rr(-60,-8,120,16,8,c);poly(c,[50,-6,64,-2,64,2,50,6]);poly(c2,[-50,-6,-62,-34,-52,-34,-38,-6]);poly(c2,[-58,-2,-70,-4,-70,0,-56,2]);
+  poly(c2,[-10,2,20,2,34,14,10,14]);rr(4,8,22,9,4,c2);g.fillStyle=col(c2);for(let k=0;k<12;k++)g.fillRect(-40+k*7,-3,3,3);g.fillRect(48,-4,5,3);g.restore()}
+function smBG(){const L=smL(),S=STAGES[stage];
+  const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,S.sky[0]);gr.addColorStop(.55,S.sky[1]);gr.addColorStop(1,S.sky[2]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  /* far: the roof trusses of a big works shed (the hangar has its doors open on the night) */
+  const o1=camX*.08;
+  if(L===4){g.fillStyle='#04060e';g.fillRect(0,14,W,80);for(let i=0;i<70;i++){const x=((hash(i+411)*W*2-o1*.5)%W+W)%W;if((tick+i*9)%120<100){g.fillStyle=i%6?'#8f93c9':'#fff';g.fillRect(x|0,(20+hash(i+412)*60)|0,1,1)}}
+    for(let i=Math.floor(o1/60)-1;i<Math.floor(o1/60)+10;i++){const x=Math.round(i*60-o1);g.fillStyle=(tick>>4)%2===(i&1)?'#4aa0ff':'#1a3a6a';g.fillRect(x,92,3,2)}}
+  g.fillStyle='rgba(0,0,0,.35)';for(let i=Math.floor(o1/80)-1;i<Math.floor(o1/80)+8;i++){const x=Math.round(i*80-o1);g.fillRect(x,14,2,L===4?6:70);if(L!==4){g.beginPath();g.moveTo(x,16);g.lineTo(x+40,40);g.lineTo(x+80,16);g.lineTo(x+80,18);g.lineTo(x+40,42);g.lineTo(x,18);g.fill()}}
+  /* mid: the kit on the shop floor */
+  const o3=camX*.25;
+  if(L===4){for(let i=Math.floor(o3/360)-1;i<Math.floor(o3/360)+3;i++){const x=Math.round(i*360-o3)+170;jet(x,GY-78,1.25,'#c8ccd4','#8a92a4');
+      g.fillStyle='#3a3e48';g.fillRect(x+40,GY-68,3,68);g.fillRect(x-30,GY-68,3,68);g.fillStyle='#141418';g.beginPath();g.arc(x+41,GY-8,8,0,7);g.arc(x-29,GY-8,8,0,7);g.fill();
+      g.fillStyle=SYEL;for(let q=0;q<4;q++)g.fillRect(x+60+q*8,GY-22-q*12,14,3);g.fillRect(x+88,GY-58,3,58)}}
+  else for(let i=Math.floor(o3/170)-1;i<Math.floor(o3/170)+5;i++){const x=Math.round(i*170-o3)+20,k=((i%3)+3)%3;
+    if(L===0){if(k===0){/* CVD furnace */rr(x+10,GY-150,64,150,10,'#2a2e36');g.fillStyle='#3a3e48';g.fillRect(x+10,GY-120,64,4);g.fillRect(x+10,GY-60,64,4);
+        const fl=.6+.4*Math.sin(tick*.08+i);g.fillStyle='rgba(255,122,42,'+fl+')';g.beginPath();g.arc(x+42,GY-90,9,0,7);g.fill();g.fillStyle='#14161a';g.fillRect(x+74,GY-140,30,5);g.fillRect(x+100,GY-140,5,140)}
+      else if(k===1){/* a stack of carbon discs */for(let r=0;r<9;r++){g.fillStyle='#141418';g.beginPath();g.ellipse(x+50,GY-8-r*9,30,6,0,0,7);g.fill();g.fillStyle=r===8?'#3a3a44':'#26262c';g.beginPath();g.ellipse(x+50,GY-10-r*9,29,5,0,0,7);g.fill()}
+        g.fillStyle='#141418';g.beginPath();g.ellipse(x+50,GY-82,10,2,0,0,7);g.fill()}
+      else{/* aircraft wheel on a stand */wheelS(x+50,GY-46,40,i);g.fillStyle='#3a3e48';g.fillRect(x+20,GY-6,60,6);g.fillRect(x+47,GY-46,6,40)}}
+    else if(L===1){if(k===0){/* burner rig, flame on */g.fillStyle='#3a3e48';g.fillRect(x+20,GY-60,10,60);g.fillRect(x+20,GY-64,40,8);
+        for(let q=0;q<3;q++){const f=Math.sin(tick*.3+q*2)*3;poly(['#d8401a',HOTO,'#ffe07a'][q],[x+60,GY-66+q*2,x+86-q*6,GY-74+f,x+108-q*12,GY-60+q*2+f*.5,x+86-q*6,GY-50-f*.5])}
+        g.fillStyle='#8a929c';g.fillRect(x+96,GY-120,6,120);g.fillRect(x+96,GY-120,36,4)}
+      else if(k===1){/* rack of spherical extinguisher bottles */g.fillStyle='#3a3e48';g.fillRect(x+6,GY-100,110,4);g.fillRect(x+6,GY-50,110,4);
+        for(let r=0;r<2;r++)for(let c=0;c<4;c++){const bx=x+20+c*27,by=GY-64+r*50;g.fillStyle='#a82020';g.beginPath();g.arc(bx,by,11,0,7);g.fill();g.fillStyle='#d83a3a';g.beginPath();g.arc(bx-3,by-3,6,0,7);g.fill();g.fillStyle='#b9c2cc';g.fillRect(bx-2,by-16,4,5)}}
+      else{/* detector loop panel */g.fillStyle='#1c1f25';g.fillRect(x+10,GY-140,120,70);g.strokeStyle='#d8dce4';g.lineWidth=1.6;g.beginPath();
+        for(let q=0;q<=100;q+=4)g.lineTo(x+20+q,GY-105+Math.sin(q*.2)*20);g.stroke();g.fillStyle=(tick>>3)&1?'#ff3d3d':'#5a1010';g.fillRect(x+116,GY-134,8,8);txt('FIRE',x+70,GY-138,'#ff8a8a',8,'center')}}
+    else if(L===2){if(k===0){/* a fuel bladder, slumped */rr(x+8,GY-70,120,70,18,'#3a3226');rr(x+12,GY-66,112,6,3,'#4a4032');g.fillStyle='#2a241c';for(let q=1;q<4;q++)g.fillRect(x+8+q*30,GY-70,2,70);
+        g.fillStyle='#8a929c';g.beginPath();g.arc(x+68,GY-40,7,0,7);g.fill();g.fillStyle='#2a2e36';g.beginPath();g.arc(x+68,GY-40,4,0,7);g.fill()}
+      else if(k===1){/* tank with a contents gauge */rr(x+20,GY-130,80,130,12,'#3a4a5a');g.fillStyle='#4a5a6a';g.fillRect(x+20,GY-110,80,3);g.fillStyle='#e8ecf0';g.beginPath();g.arc(x+60,GY-70,16,0,7);g.fill();
+        g.strokeStyle='#14142a';g.lineWidth=1.6;g.beginPath();g.arc(x+60,GY-70,16,Math.PI,0);g.stroke();const a=Math.PI*(1.1+.8*(.5+.5*Math.sin(tick*.02+i)));g.strokeStyle='#d8283c';g.beginPath();g.moveTo(x+60,GY-70);g.lineTo(x+60+Math.cos(a)*13,GY-70+Math.sin(a)*13);g.stroke();
+        txt('E',x+46,GY-66,'#14142a',8,'center');txt('F',x+75,GY-66,'#14142a',8,'center')}
+      else{/* pipework and handwheel valves */g.fillStyle='#5a6270';g.fillRect(x,GY-120,150,8);g.fillRect(x+40,GY-120,8,120);g.fillRect(x+100,GY-112,8,112);
+        for(const vx of[x+44,x+104]){g.strokeStyle=SYEL;g.lineWidth=2.4;g.beginPath();g.arc(vx,GY-70,9,0,7);g.stroke();g.beginPath();g.moveTo(vx-9,GY-70);g.lineTo(vx+9,GY-70);g.moveTo(vx,GY-79);g.lineTo(vx,GY-61);g.stroke()}}}
+    else{if(k===0){/* an engine on the test bed, fan turning */const cx=x+70,cy=GY-90;g.fillStyle='#c8ccd4';g.beginPath();g.arc(cx,cy,46,0,7);g.fill();g.fillStyle='#14161a';g.beginPath();g.arc(cx,cy,40,0,7);g.fill();
+        g.strokeStyle='#6a7078';g.lineWidth=5;for(let q=0;q<14;q++){const a=tick*.35+q*.449;g.beginPath();g.moveTo(cx+Math.cos(a)*8,cy+Math.sin(a)*8);g.lineTo(cx+Math.cos(a+.3)*38,cy+Math.sin(a+.3)*38);g.stroke()}
+        g.fillStyle='#e8ecf0';g.beginPath();g.arc(cx,cy,9,0,7);g.fill();g.strokeStyle='#14161a';g.lineWidth=1.4;g.beginPath();g.arc(cx,cy,5,tick*.35,tick*.35+3);g.stroke();g.fillStyle='#3a3e48';g.fillRect(cx-6,cy+44,12,GY-cy-44)}
+      else if(k===1){/* data rack showing the vibration trace */g.fillStyle='#2a2e36';g.fillRect(x+20,GY-150,70,150);g.fillStyle='#061a0c';g.fillRect(x+26,GY-142,58,40);
+        g.strokeStyle='#3aff7a';g.lineWidth=1;g.beginPath();for(let q=0;q<56;q++)g.lineTo(x+27+q,GY-122+Math.sin(q*.5+tick*.3)*(6+(i&1)*8));g.stroke();
+        txt(SCREEN[((i%SCREEN.length)+SCREEN.length)%SCREEN.length],x+55,GY-96,'#3aff7a',8,'center');for(let r=0;r<6;r++){g.fillStyle=(tick+r*7+i)%30<15?'#3aff7a':'#1a4a2a';g.fillRect(x+30+r*9,GY-70,5,3)}}
+      else{/* wing leading edge with heater mats */poly('#c8ccd4',[x,GY-110,x+140,GY-126,x+140,GY-96,x,GY-92]);for(let q=0;q<5;q++){g.fillStyle=(tick>>3)%5===q?'#ff8a3d':'#8a4a2a';g.fillRect(x+10+q*26,GY-112-q*2.8,20,3)}
+        g.fillStyle='#3a3e48';g.fillRect(x+60,GY-94,6,94)}}}
+  /* banners in safety yellow on navy */
+  const o4=camX*.32,BAN=SMBAN[L];
+  for(let i=Math.floor(o4/200)-1;i<Math.floor(o4/200)+4;i++){const s=BAN[((i%BAN.length)+BAN.length)%BAN.length],w=s.length*8+14,x=Math.round(i*200-o4)+100;
+    g.fillStyle='#0c0e12';g.fillRect(x+5,17,1,27);g.fillRect(x+w-6,17,1,27);
+    g.fillStyle=SYELD;g.fillRect(x,44,w,18);g.fillStyle=SNAVY;g.fillRect(x,44,w,16);g.fillStyle=SYEL;g.fillRect(x,44,w,2);poly(SNAVY,[x,60,x+w/2,66,x+w,60]);txt(s,x+w/2,49,SYEL,8,'center')}
+  const o5=camX*.55;
+  for(let i=Math.floor(o5/130)-1;i<Math.floor(o5/130)+6;i++){const x=Math.round(i*130-o5)+60;g.fillStyle='#1c1f25';g.fillRect(x,17,1,62);poly('#3a3e48',[x-8,86,x+9,86,x+4,78,x-3,78]);
+    const lg=g.createRadialGradient(x+.5,90,1,x+.5,90,54);lg.addColorStop(0,L===1?'rgba(255,170,120,.2)':'rgba(255,240,200,.2)');lg.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=lg;g.fillRect(x-54,90,108,84)}
+  const hz=g.createLinearGradient(0,GY-70,0,GY);hz.addColorStop(0,'rgba(255,194,14,0)');hz.addColorStop(1,L<2?'rgba(255,110,30,.1)':'rgba(255,194,14,.07)');g.fillStyle=hz;g.fillRect(0,GY-70,W,70);
+}
+/* the gaps: furnace glow, open flame, a sump of fuel, the exhaust duct, an oily floor drain */
+function smPit(){const L=smL();g.fillStyle='#06080c';g.fillRect(0,GY+2,W,H-GY);
+  if(L===0){const gr=g.createLinearGradient(0,GY+4,0,H);gr.addColorStop(0,'#2a0a04');gr.addColorStop(1,'#ff6a1a');g.fillStyle=gr;g.fillRect(0,GY+10,W,H-GY-10)}
+  else if(L===1){for(let x=0;x<W;x+=10){const f=Math.sin((x+camX)*.2+tick*.4)*5;poly('#d8401a',[x,H,x+5,GY+16+f,x+10,H]);poly(HOTO,[x+2,H,x+5,GY+26+f,x+8,H])}}
+  else if(L===2){g.fillStyle='rgba(232,160,32,.55)';g.fillRect(0,GY+18,W,H-GY-18);g.fillStyle='rgba(255,255,255,.2)';const o=((tick-camX)%30+30)%30;for(let x=-o;x<W;x+=30)g.fillRect(x,GY+18,12,1);
+    g.fillStyle='rgba(120,80,200,.25)';for(let x=-o;x<W;x+=60)g.fillRect(x+20,GY+24,18,2)}
+  else if(L===3){g.fillStyle='#1a1e24';for(let x=-((camX%12)+12)%12;x<W;x+=12)g.fillRect(x,GY+8,3,H-GY);g.fillStyle='rgba(180,200,220,.08)';g.fillRect(0,GY+8,W,H-GY)}
+  else{g.fillStyle='#14161c';g.fillRect(0,GY+14,W,H-GY);g.fillStyle='rgba(120,100,200,.18)';for(let x=-((camX%40)+40)%40;x<W;x+=40)g.fillRect(x,GY+16,26,2)}}
+function smGround(){const L=smL();
+  for(const s of solids){const x=Math.round(s.x-camX);if(x>W||x+s.w<0)continue;const a=Math.max(x,-2),b=Math.min(x+s.w,W+2),ww=b-a;
+    g.fillStyle='#161a22';g.fillRect(a,s.y,ww,H-s.y);g.fillStyle='rgba(255,255,255,.04)';for(let yy=s.y+18;yy<H;yy+=10)g.fillRect(a,yy,ww,1);
+    g.fillStyle=['#6a7078','#5a3030','#3a5a44','#6a6e74','#4a5a7a'][L];g.fillRect(a,s.y,ww,8);
+    if(L===0||L===3){g.fillStyle='rgba(0,0,0,.22)';const cx0=Math.round(camX),off=((a+cx0)%6+6)%6;for(let xx=a-off;xx<b;xx+=6)if(xx>=a)g.fillRect(xx,s.y+2,3,1)}
+    if(L===4){g.fillStyle=SYEL;const cx0=Math.round(camX),off=((a+cx0)%28+28)%28;for(let xx=a-off;xx<b;xx+=28)if(xx>=a)g.fillRect(xx,s.y+4,14,1)}else{g.fillStyle=L===1?'#ff3d3d':SYEL;g.fillRect(a,s.y+5,ww,2)}
+    g.fillStyle='rgba(255,255,255,.2)';g.fillRect(a,s.y,ww,1);g.fillStyle='#06080c';g.fillRect(a,s.y+8,ww,2);
+    for(const ex of[x,x+s.w-16])if(ex>-16&&ex<W)for(let k=0;k<16;k+=4){g.fillStyle=(k>>2)&1?'#08090c':SYEL;g.fillRect(ex+k,s.y,4,3)}}
+  /* platforms: steel benches, test benches, pipe runs, sensor racks, yellow maintenance stands */
+  for(const p of plats){const x=Math.round(p.x-camX);if(x>W||x+p.w<0)continue;g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+3,p.y+p.h,p.w-6,3);
+    if(L===2){rr(x,p.y,p.w,p.h,4,'#5a6270');g.fillStyle='#8a929c';g.fillRect(x+2,p.y+1,p.w-4,2);g.fillStyle='#3a3e48';g.fillRect(x+4,p.y,3,p.h);g.fillRect(x+p.w-7,p.y,3,p.h)}
+    else if(L===4){g.fillStyle=SYEL;g.fillRect(x,p.y,p.w,p.h);g.fillStyle='#fff2a0';g.fillRect(x,p.y,p.w,2);g.fillStyle=SYELD;g.fillRect(x+3,p.y+p.h,3,10);g.fillRect(x+p.w-6,p.y+p.h,3,10);
+      g.fillStyle='rgba(0,0,0,.35)';for(let k=6;k<p.w-4;k+=8)g.fillRect(x+k,p.y+3,4,1)}
+    else{g.fillStyle=L===1?'#7a3a3a':'#8a929c';g.fillRect(x,p.y,p.w,p.h);g.fillStyle=L===1?'#a85a5a':'#b9c2cc';g.fillRect(x,p.y,p.w,2);g.fillStyle='#3a3e48';g.fillRect(x+3,p.y+p.h,3,8);g.fillRect(x+p.w-6,p.y+p.h,3,8);
+      if(!p.arena){if(L===0)disc(x+12,p.y-5,5,false);else if(L===3){g.fillStyle='#2a2e36';g.fillRect(x+6,p.y-7,12,7);g.fillStyle=(tick>>3)&1?'#3aff7a':'#1a4a2a';g.fillRect(x+8,p.y-5,3,2)}}}}
+}
+function smDecor(){const L=smL();
+  for(const[sx,name,sub]of SMSECTS[L].concat([[arenaX+24,SMARENA[L][0],SMARENA[L][1]]])){const w=Math.max(name.length,sub.length)*8+16,x=Math.round(sx-camX);if(x>W||x+w<0)continue;
+    g.fillStyle='#0c0e12';g.fillRect(x+10,85,1,13);g.fillRect(x+w-11,85,1,13);
+    g.fillStyle=SYELD;g.fillRect(x,98,w,27);g.fillStyle=SNAVY;g.fillRect(x,98,w,25);g.fillStyle=SYEL;g.fillRect(x,98,w,2);
+    txt(name,x+w/2,103,SYEL,8,'center');txt(sub,x+w/2,114,'#f4f6fa',8,'center')}
+  const i0=Math.floor((camX-80)/170);
+  for(let i=i0;i<i0+5;i++){const wx=i*170+40+hash(i+1377)*60,x=Math.round(wx-camX);if(wx>arenaX-60||wx<80)continue;
+    if(!solids.some(s=>wx>s.x+12&&wx+40<s.x+s.w-12))continue;
+    if(L===0){for(let r=0;r<3;r++){g.fillStyle='#141418';g.fillRect(x,GY-6-r*6,28,5);g.fillStyle='#3a3a44';g.fillRect(x,GY-6-r*6,28,1)}}
+    else if(L===1){g.fillStyle='#c82828';rr(x+4,GY-24,10,24,3,'#c82828');g.fillStyle='#14142a';g.fillRect(x+6,GY-28,6,4);g.fillRect(x+12,GY-27,6,2);g.fillStyle='#f4f6fa';g.fillRect(x+5,GY-16,8,4)}
+    else if(L===2){rr(x,GY-28,20,28,3,'#2a5a8a');g.fillStyle='#1a3a5a';g.fillRect(x,GY-20,20,2);g.fillRect(x,GY-10,20,2);g.fillStyle=SYEL;g.fillRect(x+4,GY-16,12,4)}
+    else if(L===3){poly('#ff7a1a',[x+4,GY,x+10,GY-20,x+16,GY]);g.fillStyle='#f4f6fa';g.fillRect(x+7,GY-11,6,3);g.fillStyle='#14142a';g.fillRect(x+2,GY-2,16,2)}
+    else{rr(x,GY-30,30,30,2,'#c82828');g.fillStyle='#8a1818';for(let r=1;r<5;r++)g.fillRect(x,GY-30+r*6,30,1);g.fillStyle='#d8dce4';for(let r=0;r<5;r++)g.fillRect(x+11,GY-28+r*6,8,1)}}
+}
+/* the crew: FOD bolts, gremlins, bird strikes, loose wheels, hydraulic leaks; engineers to free */
+function smE(e,x){
+  if(e.boss&&bossDie>0&&!(tick&2))return true;
+  const t=e.t,X=Math.round(x),Y=Math.round(e.y),L=smL();
+  switch(e.k){
+    case'goon':{/* FOD: a stray bolt on legs, loose on the shop floor */const sw=Math.sin(t/5)*.6;shadow(x+10,8,e.y+e.h);g.save();g.translate(X+10,Y);g.scale(e.face,1);
+      limb(-3,20,-sw,10,3.4,'#5a5e66','#4a4e56','#15161a');limb(3,20,sw,10,3.4,'#6a7078','#5a5e66','#15161a');
+      R(-4,8,8,14,'#8a929c');for(let r=0;r<5;r++)R(-4,9+r*2.6,8,.9,'#5a5e66');
+      poly('#9aa2ae',[-9,2,-5,-1,5,-1,9,2,9,8,-9,8]);R(-9,2,18,1.4,'#d0d6de');
+      R(-5,3.6,3,2.6,'#14142a');R(2,3.6,3,2.6,'#14142a');R(-6,2.6,4,1,'#14142a');R(2,2.6,4,1,'#14142a');g.restore();return true}
+    case'tosser':{/* GREMLIN: the one who loosens things. throws the level's junk at you */const c=t%e.per,raise=c>35&&c<62;shadow(x+10,8,e.y+e.h);
+      g.save();g.translate(X+10,Y+2);g.scale(e.face,1);const bob=Math.sin(t/7);
+      limb(-3,20,.2,8,3.4,SGRM,SGRMD,SGRMD);limb(3,20,-.2,8,3.4,SGRMD,SGRMD,SGRMD);
+      g.fillStyle=col(SGRM);g.beginPath();g.ellipse(0,17,7,8,0,0,7);g.fill();g.fillStyle=col('#8ad06a');g.beginPath();g.ellipse(1,19,4,4,0,0,7);g.fill();
+      poly(SGRMD,[-5,4,-15,-2+bob,-6,9]);poly(SGRMD,[5,4,15,-2-bob,6,9]);g.fillStyle=col(SGRM);g.beginPath();g.arc(0,6,7,0,7);g.fill();
+      R(-4,3,3,3,'#ffe14a');R(2,3,3,3,'#ffe14a');R(-3,4,1.4,1.4,'#14142a');R(3,4,1.4,1.4,'#14142a');
+      poly('#14142a',[-3,9,3,9,0,11]);R(-2,9,1,1.4,'#f4f6fa');R(1,9,1,1.4,'#f4f6fa');
+      limb(5,13,raise?-2.5:.6,8,2.6,SGRM,SGRMD,SGRM);g.restore();
+      if(raise)smItem(X+10+e.face*12,Y+8,L,t*.2)
+      return true}
+    case'drone':{/* BIRD STRIKE: a pigeon on a collision course */const cx=X+13,cy=Y+8,f=Math.sin(t*.5);
+      g.save();g.translate(cx,cy);g.scale(e.face,1);
+      poly('#6a7080',[-2,-1,-10,-6-f*6,4,-1]);g.fillStyle=col('#8a92a4');g.beginPath();g.ellipse(0,1,9,5,0,0,7);g.fill();poly('#5a6070',[8,0,13,-2,13,3]);
+      g.fillStyle=col('#9aa4b8');g.beginPath();g.arc(-8,-2,4,0,7);g.fill();g.fillStyle=col('#5aa88a');g.fillRect(-9,0,4,2);poly('#e8b53a',[-12,-2,-16,-1,-12,0]);R(-10,-4,1.8,1.8,'#ff7a1a');
+      poly('#7a8294',[-2,0,-8,6+f*4,4,1]);g.restore();return true}
+    case'roller':{/* LOOSE WHEEL: rolled off the stand */shadow(x+8,7);wheelS(X+8,Y+8,8,e.x/7);return true}
+    case'hopper':{/* HYDRAULIC LEAK: a red drop at 3000 psi and very cross about it */const air=e.y<e.gy,c=t%e.per,pre=!air&&c>e.per-18,cx=X+10,by=Y+30,sq=pre?.75:air?1.15:1;shadow(x+10,air?6:9,e.gy+30);
+      g.save();g.translate(cx,by);g.scale(1/sq,sq);g.fillStyle=col('#8a1020');g.beginPath();g.arc(0,-9,9,0,Math.PI);g.lineTo(0,-30);g.closePath();g.fill();
+      g.fillStyle=col('#d8283c');g.beginPath();g.arc(0,-9,7.4,0,Math.PI);g.lineTo(0,-27);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.4)';g.fillRect(-4,-14,2,4);g.restore();
+      const ex=e.face>0?1:-1;R(cx-4+ex,by-12*sq,2.4,2.4,'#14142a');R(cx+2+ex,by-12*sq,2.4,2.4,'#14142a');R(cx-5+ex,by-14*sq,3,1,'#14142a');R(cx+2+ex,by-14*sq,3,1,'#14142a');return true}
+    case'cit':{/* engineers: stuck until you sort it */
+      if(e.freed){hero(x,e.y,-1,.75,ENGP,{run:true,ph:tick*.4,cheer:true});return true}
+      shadow(x+6,6,e.gy+30);hero(x,e.y,(e.id&1)?1:-1,.75,STUCKP,{});
+      if(!WH){g.fillStyle='rgba(244,246,250,.9)';g.beginPath();g.arc(x+12,e.y-8,6,0,7);g.fill();g.beginPath();g.arc(x+7,e.y-1,1.6,0,7);g.fill();txt('?',x+12,e.y-12,SNAVY,8,'center')}
+      return true}
+    case'hotbrake':case'overheat':case'bigleak':case'wobble':case'gremlin':{const rage=e.hp<e.max/2,walk=e.st==='walk',per=rage?40:58,cyc=e.stT%per,
+        thr=(walk&&cyc>12&&cyc<30)||(e.st==='stack'&&e.stT%40>8&&e.stT%40<26),slam=(e.st==='slide'&&e.stT<34)||(e.st==='rain'&&e.stT<30),sw=walk&&e.mv?Math.sin(e.t/6)*.5:0;
+      const LC={hotbrake:['#3a3e48','#26262c'],overheat:['#8a2a10','#5a1a08'],bigleak:['#3a3226','#2a241c'],wobble:['#6a7078','#4a4e56'],gremlin:[SGRM,SGRMD]}[e.k];
+      shadow(x+17,16);g.save();g.translate(X+17+(e.k==='wobble'?Math.sin(tick*.9)*(rage?2.4:1.4):0),Y);g.scale(e.face,1);
+      limb(-6,42,-sw,14,5,LC[0],LC[1],'#15161a');limb(3,42,sw,14,5,LC[0],LC[1],'#15161a');
+      const armA=slam?-2.7:thr?-1.6:.3,hc=e.k==='gremlin'?SGRM:LC[0];limb(-14,24,slam?2.7:-.3,13,4,LC[0],LC[1],hc);limb(13,24,armA,13,4,LC[0],LC[1],hc);
+      const hand=[13+13*Math.sin(-armA),24+13*Math.cos(armA)],ec=rage?'#ff3d3d':'#14142a';
+      if(e.k==='hotbrake'){/* THE HOT BRAKE: a carbon heat stack on legs, a wheel hub for a head */
+        for(let r=0;r<4;r++){rr(-15,14+r*8,30,7,2,'#26262c');R(-15,19+r*8,30,1.6,rage?'#ffb03a':HOTO)}
+        g.fillStyle=col('#b9c2cc');g.beginPath();g.arc(0,6,10,0,7);g.fill();g.fillStyle=col('#6a7078');for(let k=0;k<6;k++){const q=tick*.05+k*1.047;g.fillRect(Math.cos(q)*7-1,6+Math.sin(q)*7-1,2,2)}
+        R(-5,3,3,3,ec);R(2,3,3,3,ec);R(-3,9,6,1.2,'#14142a');
+        if(!WH&&rage){g.fillStyle='rgba(255,140,40,.25)';g.beginPath();g.arc(0,28,22,0,7);g.fill()}
+        if(thr||slam)disc(hand[0],hand[1],4.5,true)}
+      else if(e.k==='overheat'){/* THE OVERHEAT: a living flame wrapped in a tripped detector loop */
+        for(let q=0;q<3;q++){const f=Math.sin(tick*.4+q)*2;poly(['#d8401a',HOTO,'#ffe07a'][q],[-15+q*4,46,-17+q*5+f,22,-8+q*3,26,-6+q*2-f,0+q*6,0,12+q*4,6-q*2+f,-2+q*6,8-q*3,24,17-q*5-f,20,15-q*4,46])}
+        g.strokeStyle=col('#d8dce4');g.lineWidth=1.6;g.beginPath();for(let q=-14;q<=14;q+=2)g.lineTo(q,32+Math.sin(q*.6+tick*.2)*2);g.stroke();
+        R(-6,16,4,4,'#f4f6fa');R(3,16,4,4,'#f4f6fa');R(-5,17,2,2.4,ec);R(4,17,2,2.4,ec);poly('#5a1a08',[-5,24,5,24,0,28]);
+        if(thr||slam)fireball(hand[0],hand[1],3.6)}
+      else if(e.k==='bigleak'){/* THE BIG LEAK: a fuel bladder that has had enough, contents gauge on empty */
+        rr(-16,4,32,42,10,'#3a3226');rr(-14,6,28,5,3,'#4a4032');R(-6,4,1.6,42,'#2a241c');R(5,4,1.6,42,'#2a241c');
+        g.fillStyle=col('#e8ecf0');g.beginPath();g.arc(0,30,6,0,7);g.fill();g.strokeStyle=col('#d8283c');g.lineWidth=1.2;g.beginPath();g.moveTo(0,30);g.lineTo(-4.4,27.4+(rage?Math.sin(tick*.6):0));g.stroke();
+        R(-8,14,4,3,ec);R(4,14,4,3,ec);R(-3,20,6,1.4,'#14142a');
+        for(let q=0;q<3;q++){const d=((tick*.6+q*14)%28);fdrop(-10+q*10,46+d*.5,1.6)}
+        if(thr||slam)fdrop(hand[0],hand[1],3)}
+      else if(e.k==='wobble'){/* THE WOBBLE: an out-of-balance fan that walks */
+        g.fillStyle=col('#c8ccd4');g.beginPath();g.arc(0,24,17,0,7);g.fill();g.fillStyle=col('#14161a');g.beginPath();g.arc(0,24,14,0,7);g.fill();
+        g.strokeStyle=col('#8a929c');g.lineWidth=2.4;const sp=tick*(rage?.6:.35);for(let q=0;q<9;q++){const a=sp+q*.698;g.beginPath();g.moveTo(Math.cos(a)*4,24+Math.sin(a)*4);g.lineTo(Math.cos(a+.35)*13,24+Math.sin(a+.35)*13);g.stroke()}
+        g.fillStyle=col('#e8ecf0');g.beginPath();g.arc(0,24,4.4,0,7);g.fill();R(-5,2,10,6,'#6a7078');R(-4,3.4,3,3,ec);R(1,3.4,3,3,ec);
+        R(-1,8,2,3,'#6a7078');if(thr||slam)iceChunk(hand[0],hand[1],tick*.2)}
+      else{/* THE GREMLIN KING: crown of nuts, a giant spanner */
+        g.fillStyle=col(SGRM);g.beginPath();g.ellipse(0,30,15,15,0,0,7);g.fill();g.fillStyle=col('#8ad06a');g.beginPath();g.ellipse(2,33,8,8,0,0,7);g.fill();
+        poly(SGRMD,[-8,8,-24,-2,-10,16]);poly(SGRMD,[8,8,24,-2,10,16]);g.fillStyle=col(SGRM);g.beginPath();g.arc(0,10,10,0,7);g.fill();
+        poly(SYEL,[-9,1,-9,-8,-5,-3,0,-10,5,-3,9,-8,9,1]);for(const q of[-6,0,6])hexNut(q,-2,1.8,0);
+        R(-6,7,4,4,'#ffe14a');R(2,7,4,4,'#ffe14a');R(-5,8,2,2,ec);R(3,8,2,2,ec);poly('#14142a',[-5,14,5,14,0,17]);R(-4,14,1.4,2,'#f4f6fa');R(2.6,14,1.4,2,'#f4f6fa');
+        spanner(-16,30,-1.2,1.6);if(thr||slam)hexNut(hand[0],hand[1],3.4,tick*.2)}
+      g.restore();
+      if(e.shut){/* hiding behind a stack: discs, bottles, drums, sensor boxes, a tool chest */const bx=X+(e.face>0?22:-12),cl=[['#3a3a44','#141418'],['#d83a3a','#8a1818'],['#2a5a8a','#1a3a5a'],['#8a929c','#5a5e66'],['#c82828','#8a1818']][L];
+        for(let r=0;r<5;r++){const by=GY-10-r*10;g.fillStyle=col(cl[1]);g.fillRect(bx-1+(r&1),by,20,10);g.fillStyle=col(cl[0]);g.fillRect(bx+(r&1),by+1,18,8)}}
+      return true}
+  }
+  return false}
+/* the thing thrown on each level */
+function smItem(x,y,L,a){if(L===0)disc(x,y,4,true);else if(L===1)fireball(x,y,3.2);else if(L===2)fdrop(x,y,3);else if(L===3)iceChunk(x,y,a);else hexNut(x,y,3.4,a)}
+function smCoin(x,y){smItem(x+3.5,y+3.5,smL(),(tick+x)*.3)}
+function smWave(x,y){const L=smL();
+  if(L===0)wheelS(x+6,y+6,6,tick*.4);
+  else if(L===1){const f=Math.sin(tick*.5)*2;poly('#d8401a',[x-2,y+12,x+3,y+f,x+7,y+6,x+10,y-2-f,x+14,y+12]);poly('#ffe07a',[x+2,y+12,x+6,y+6,x+10,y+12])}
+  else if(L===2){g.fillStyle='rgba(232,160,32,.8)';g.beginPath();g.ellipse(x+6,y+10,9,3,0,0,7);g.fill();g.fillStyle='rgba(140,90,220,.5)';g.fillRect(x+2,y+9,6,1)}
+  else if(L===3){g.strokeStyle='#8ad0ff';g.lineWidth=2;g.beginPath();for(let q=0;q<=14;q+=2)g.lineTo(x-1+q,y+7+Math.sin(q+tick*.6)*4);g.stroke()}
+  else{hexNut(x+3,y+9,3,tick*.4);hexNut(x+10,y+9,3,tick*.4+1)}}
+/* released to service: the aircraft goes at dawn */
+function smWin(){
+  const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,'#1a2a5a');gr.addColorStop(.6,'#c86a5a');gr.addColorStop(1,'#ffc070');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='#ffe8a0';g.beginPath();g.arc(W-90,GY-20,22,0,7);g.fill();
+  /* the hangar */const fx=24,fw=210,fy=GY-96;g.fillStyle=SNAVY;g.fillRect(fx,fy,fw,96);g.fillStyle=SNAVYD;poly(SNAVYD,[fx-6,fy,fx+fw/2,fy-22,fx+fw+6,fy]);g.fillStyle='#ffe0a0';g.fillRect(fx+30,fy+30,150,66);
+  g.fillStyle=SYEL;g.fillRect(fx+55,fy+8,100,14);txt('SMEGGITT',fx+105,fy+11,SNAVY,8,'center');
+  g.fillStyle='#2a2e36';g.fillRect(0,GY,W,H-GY);g.fillStyle='#f4f6fa';for(let x=((-endT*2)%40+40)%40-40;x<W;x+=40)g.fillRect(x,GY+14,20,2);g.fillStyle=SYEL;g.fillRect(0,GY,W,3);
+  /* the jet rolls, rotates and climbs away */const tt=endT/60,jx=W-40-Math.min(tt*90,W+200),climb=Math.max(0,tt-1.6),jy=GY-14-climb*climb*40;
+  g.save();g.translate(jx,jy);g.rotate(-Math.min(.22,climb*.2));g.scale(-1,1);jet(0,0,1,'#f4f6fa','#8a92a4');g.fillStyle='rgba(255,200,120,.5)';g.fillRect(-80,6,12,3);g.restore();
+  for(let k=0;k<4;k++){const ax=260+k*30;hero(ax,GY-30,k&1?-1:1,.75,ENGP,{cheer:true})}
+  shadow(77,14);me(64,GY-64,1,1.6,{cheer:true});
+  const lines=[[XP?'RELEASED TO SERVICE. HE WOULD BE FASTER.':'AIRCRAFT RELEASED TO SERVICE.',C.bolt],
+    ['BRAKES, FIRE, FUEL, ENGINES: SIGNED OFF.',C.ink],
+    ['THE GREMLINS ARE GROUNDED. SHE FLIES.',C.ink],
+    ['ENGINEERS FREED '+freedAll+'/'+citAll,C.volt],
+    ['SCORE '+pad6(score),C.gold],
+    MODE.id==='corey'?['COREY MODE. TOP OF THE CLASS.',C.hot]:['NOW TRY IT ON COREY MODE...','#ff3d5a']];
+  g.fillStyle='rgba(5,4,14,.4)';g.fillRect(0,8,W,Math.min(6,Math.max(0,((endT-40)/80|0)+1))*16+6);
+  lines.forEach((l,i)=>{if(endT>40+i*80)otxt(l[0],W/2,12+i*16,l[1],8,'center')});
+  if(endT>40+6*80&&tick%60<40)otxt('PRESS START',W/2,H-16,C.ink,8,'center');
+}
+const SMHINT=[['JUMP THE LOW DISCS. LET THE HIGH ONES FLY.','FREE THE ENGINEERS. COOL THE HOT BRAKE.'],
+  ['JUMP THE LOW FLAMES. MIND THE GREMLINS.','FREE THE ENGINEERS. PUT OUT THE OVERHEAT.'],
+  ['JUMP THE SLICKS. WATCH FOR LEAKS.','FREE THE ENGINEERS. PLUG THE BIG LEAK.'],
+  ['JUMP THE SHOCKWAVES. DUCK THE ICE.','FREE THE ENGINEERS. BALANCE THE WOBBLE.'],
+  ['JUMP THE LOOSE NUTS. COUNT YOUR TOOLS.','FREE THE ENGINEERS. GROUND THE GREMLIN KING.']],
+  SMSTUN=['BRAKES ON!','EXTINGUISHED!','PLUGGED!','BALANCED!','GROUNDED!'],SMSHUT=[['THUNK','#b9c2cc'],['WHOOSH',HOTO],['GLUG',FUEL],['BZZT','#8ad0ff'],['CLANG',SYEL]];
+for(let i=0;i<5;i++)STAGES[S1+i].kit={bg:smBG,pit:smPit,ground:()=>{smDecor();smGround()},ent:smE,win:smWin,coin:smCoin,wave:smWave,say:SMSAY,who:' ENGINEERS',shut:SMSHUT[i],stun:SMSTUN[i],
+  hud:()=>['SMEGGITT  LEVEL '+(i+1)+' OF 5',SYEL],hint:()=>[lobK()?kn('fire')+' THROWS SPANNERS. JUMP THE LOW ONES.':SMHINT[i][0],SMHINT[i][1]],
+  flag:'dv_smeg',over:'BACK TO THE BRAKE SHOP',lob:()=>!XP&&CRHERO==='tech'?'sp':null};
 function drawWorld(){
   const S=STAGES[stage];drawBG(S);
   g.fillStyle=S.pit;g.fillRect(0,GY+2,W,H-GY);
@@ -2183,8 +2436,8 @@ function drawHero(){
   [['DR. VOLT','THE ORIGINAL HERO','#35e0ff'],['THE TECH','MAINTENANCE, ON CALL',BAKED]].forEach((c,i)=>{const x=24+i*224,y=40,w=208,h=176,on=i===heroSel;
     g.fillStyle=on?c[2]:'#342e5e';g.fillRect(x,y,w,h);g.fillStyle=on?'#17123a':'#0e0c20';g.fillRect(x+2,y+2,w-4,h-4);
     g.save();g.beginPath();g.rect(x+4,y+4,w-8,h-48);g.clip();
-    const ti=CR===TII,mg=CR>=M1,bg=g.createLinearGradient(0,y+4,0,y+h-44);bg.addColorStop(0,mg?'#14161a':ti?'#081012':'#1a0d08');bg.addColorStop(1,mg?'#3a3420':ti?'#1d3433':'#6a2e12');g.fillStyle=bg;g.fillRect(x+4,y+4,w-8,h-48);
-    g.fillStyle='#24262e';g.fillRect(x+4,y+24,w-8,4);for(let k=0;k<6;k++){const qx=x+18+((k*36+tick*.5)%(w-28));if(mg)sheet(qx,y+21,10,6,0);else if(ti)tile(qx,y+21,10,3,k&1);else crumpet(qx,y+21,4,.38)}
+    const ti=CR===TII,sm=CR>=S1,mg=CR>=M1&&!sm,bg=g.createLinearGradient(0,y+4,0,y+h-44);bg.addColorStop(0,sm?'#0c1626':mg?'#14161a':ti?'#081012':'#1a0d08');bg.addColorStop(1,sm?'#4a2414':mg?'#3a3420':ti?'#1d3433':'#6a2e12');g.fillStyle=bg;g.fillRect(x+4,y+4,w-8,h-48);
+    g.fillStyle='#24262e';g.fillRect(x+4,y+24,w-8,4);for(let k=0;k<6;k++){const qx=x+18+((k*36+tick*.5)%(w-28));if(sm)disc(qx,y+21,4,k&1);else if(mg)sheet(qx,y+21,10,6,0);else if(ti)tile(qx,y+21,10,3,k&1);else crumpet(qx,y+21,4,.38)}
     g.fillStyle='#7a808e';g.fillRect(x+4,y+h-50,w-8,6);
     if(i===0){const fr=on?'volt_run'+(1+((tick/5|0)%4)):'volt_idle';if(PAINT&&ART[fr])paint(fr,x+w/2,y+h-46,FH[fr]*1.75,1,{});else hero(x+w/2-16,y+h-130,1,2,VOLT,{run:on,ph:tick*.36})}
     else tech(x+w/2-16,y+h-130,1,2,{run:on,ph:tick*.36});
@@ -2292,7 +2545,7 @@ let last=0,acc=0;
 /* the cabinet banner follows the game: Dr. Volt & the Golden Boy, or the crumpet level with whoever is fighting Dr Mould */
 let mqKey='';
 /* each secret level: banner title, its villain, text colour, accent */
-const MQ=()=>({[CRI]:['THE CRUMPET WORKS','DR. MOULD','#fff2df','#f45128','244,81,40'],[TII]:['TICO TILE WORKS',"D'EEEK",'#f2f0ea','#3fc1c0','63,193,192'],[M1]:['MGTS','THE SKILLS TEST','#f4f1e8','#e8b53a','232,181,58'],[M2]:['MGTS','THE ASSIGNMENT','#f4f1e8','#e8b53a','232,181,58'],[M3]:['MGTS','THE EXAM','#f4f1e8','#e8b53a','232,181,58']});
+const MQ=()=>({[CRI]:['THE CRUMPET WORKS','DR. MOULD','#fff2df','#f45128','244,81,40'],[TII]:['TICO TILE WORKS',"D'EEEK",'#f2f0ea','#3fc1c0','63,193,192'],[M1]:['MGTS','THE SKILLS TEST','#f4f1e8','#e8b53a','232,181,58'],[M2]:['MGTS','THE ASSIGNMENT','#f4f1e8','#e8b53a','232,181,58'],[M3]:['MGTS','THE EXAM','#f4f1e8','#e8b53a','232,181,58'],[S1]:['SMEGGITT','THE HOT BRAKE','#f4f6fa','#ffc20e','255,194,14'],[S1+1]:['SMEGGITT','THE OVERHEAT','#f4f6fa','#ffc20e','255,194,14'],[S1+2]:['SMEGGITT','THE BIG LEAK','#f4f6fa','#ffc20e','255,194,14'],[S1+3]:['SMEGGITT','THE WOBBLE','#f4f6fa','#ffc20e','255,194,14'],[S1+4]:['SMEGGITT','THE GREMLIN KING','#f4f6fa','#ffc20e','255,194,14']});
 function syncMarquee(){const m=CR!==false&&state!=='title'?MQ()[isSec()&&MQ()[stage]?stage:CR]:null,tech=state==='hero'?heroSel===1:CRHERO==='tech';
   const h=m?m[0]:XP?'DR. X-PERT':'DR. VOLT',p=m?(XP?'DR. X-PERT':tech?'THE TECH':'DR. VOLT')+' VS '+m[1]:'& THE GOLDEN BOY',k=h+'|'+p;
   if(k===mqKey)return;mqKey=k;const H1=document.querySelector('.marquee h1'),P1=document.querySelector('.marquee p');
@@ -2313,7 +2566,7 @@ window.DV={
   qReset(){QLOG.fill(0);store.set('dv_quests','')},
   NET,get TOP(){return TOP},set TOP(v){TOP=v},loadTop,get ini(){return ini},get iniPos(){return iniPos},PID,
   info(){return{state,stage,score,lives,hp:P.hp,x:Math.round(P.x),y:Math.round(P.y),cam:Math.round(camX),ens:ens.length,boss:boss?boss.hp:null,bossOn,storm:P.storm,L,arenaX,mode:MODE.id,field:P.field,slow:P.slow,seek:P.seek,power:P.power,bossMax:boss?boss.max:null,stun:boss?boss.stun:0,crn:CRN,bst:boss?boss.st:null,shut:boss?!!boss.shut:false}},
-  P,K,press,release,CRI,M1,mgts(i){CR=M1;stage=M1+(i||0);lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},bsite(i){setBSite(i)},
+  P,K,press,release,CRI,M1,mgts(i){CR=M1;stage=M1+(i||0);lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},bsite(i){setBSite(i)},S1,smeg(i){CR=S1;stage=S1+(i||0);lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},
   tico(){CR=TII;stage=TII;lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},TII,
   crumpet(){CR=CRI;stage=CRI;lives=MODE.lives;nextLife=MODE.life1;CRN=0;startStage();state='play'},
   get CR(){return CR},get convs(){return convs},get bolts(){return bolts},get endT(){return endT},set endT(v){endT=v}
