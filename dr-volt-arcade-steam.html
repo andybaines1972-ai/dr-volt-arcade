@@ -1486,9 +1486,9 @@ function drawTitle(){
   const TT=XP?'DR. X-PERT':'DR. VOLT';txt(TT,W/2+3,33,C.hot,XP?36:40,'center');txt(TT,W/2,30,C.bolt,XP?36:40,'center');
   otxt('& THE GOLDEN BOY',W/2,80,C.gold,8,'center');
   shadow(102,22);shadow(W-102,22);
-  me(82,GY-100,1,2.5,{fire:true});if(!(PAINT&&paint('golden',W-82-20,GY+2,150,-1,{hover:true})))hero(W-82-40,GY-100,-1,2.5,GOLDP,{});
-  const z=(tick>>2&1)?5:-5;g.strokeStyle='rgba(53,224,255,.6)';g.lineWidth=5;g.beginPath();g.moveTo(150,GY-64);
-  for(let i=1;i<=9;i++)g.lineTo(150+i*17,GY-64+((i&1)?z:-z));g.stroke();g.strokeStyle=C.bolt;g.lineWidth=2.5;g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.stroke();
+  if(!(PAINT&&!XP&&paint(voltFrame('volt',{fire:true}),102,GY+2,148,1,{})))me(82,GY-100,1,2.5,{fire:true});if(!(PAINT&&paint('golden',W-82-20,GY+2,150,-1,{hover:true})))hero(W-82-40,GY-100,-1,2.5,GOLDP,{});
+  const z=(tick>>2&1)?5:-5,by=PAINT&&!XP?GY-76:GY-64,bx0=PAINT&&!XP?164:150,bdx=PAINT&&!XP?15:17;g.strokeStyle='rgba(53,224,255,.6)';g.lineWidth=5;g.beginPath();g.moveTo(bx0,by);
+  for(let i=1;i<=9;i++)g.lineTo(bx0+i*bdx,by+((i&1)?z:-z));g.stroke();g.strokeStyle=C.bolt;g.lineWidth=2.5;g.stroke();g.strokeStyle='#fff';g.lineWidth=1;g.stroke();
   if(tick%60<40)otxt('PRESS START',W/2,104,C.ink,8,'center');
   otxt('HI '+pad6(hi),W/2,120,C.volt,8,'center');
   otxt(rank()+'  '+stars()+'/30',W/2,136,C.gold,8,'center');
