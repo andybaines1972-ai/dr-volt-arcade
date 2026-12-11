@@ -1,0 +1,33 @@
+{
+  "name": "dr-volt-arcade",
+  "version": "1.0.0",
+  "description": "Dr. Volt & The Golden Boy - 16-bit Side-Scrolling Arcade Game (Steam Edition)",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.3.2"
+  },
+  "build": {
+    "appId": "com.andybaines.drvoltarcade",
+    "productName": "Dr. Volt Arcade",
+    "files": [
+      "index.html",
+      "theme.mp3",
+      "art/**/*",
+      "cuts/**/*",
+      "fonts/**/*",
+      "electron-main.js",
+      "electron-preload.js"
+    ],
+    "win": {
+      "target": ["nsis", "portable"]
+    }
+  }
+}
