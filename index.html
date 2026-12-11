@@ -266,8 +266,8 @@ function drawSecret(){g.fillStyle='rgba(5,4,14,.7)';g.fillRect(0,96,W,62);
   txt('TYPE THE CODE AGAIN TO SWITCH BACK',W/2,144,C.dim,8,'center')}
 const bname=()=>XP&&STAGES[stage].bk==='mirror'?'SHADOW X-PERT':STAGES[stage].boss;
 /* ---------- Painted Edition: painted sprites (art/*.webp) moved as puppets, painted backdrops, 3x sharper canvas ---------- */
-const ART={},ARTN={civ_a_1:-1,civ_a_2:-1,civ_b_1:-1,civ_b_2:-1,volt:1,xpert:1,golden:1,chase:1,shadowvolt:1,brute:1,goon:1,tosser:1,hopper:1,drone:-1,roller:1,vault:1,citizen:1,cannon:-1,crane:-1,press:1,zeppelin:-1,magpie:-1,searchlight:-1};
-const BGS=['bg_volt_street','bg_foundry','bg_spark_park','bg_live_rail','bg_substation','bg_harbour','bg_power_station','bg_skyway','bg_mirror_hall','bg_storm_tower','bg_title'];
+const ART={},ARTN={civ_a_1:-1,civ_a_2:-1,civ_a_3:-1,civ_b_1:-1,civ_b_2:-1,civ_b_3:-1,volt:1,xpert:1,golden:1,chase:1,shadowvolt:1,brute:1,goon:1,tosser:1,hopper:1,drone:-1,drone_2:-1,roller:1,roller_2:1,vault:1,vault_open:1,citizen:1,cannon:-1,cannon_fire:-1,crane:-1,press:1,zeppelin:-1,magpie:-1,searchlight:-1};
+const BGS=['bg_volt_street','bg_foundry','bg_spark_park','bg_live_rail','bg_substation','bg_harbour','bg_power_station','bg_skyway','bg_mirror_hall','bg_storm_tower','bg_title','bg_mid_city','bg_mid_ind','bg_mid_sky'];
 let PAINT=false,artOK=false,SC=1,eraSel=1;
 setTimeout(()=>{const ids=Object.keys(ARTN).concat(BGS,FRAMES);let left=ids.length,bad=0;
   ids.forEach(id=>{const im=new Image();im.onload=()=>{ART[id]=im;done()};im.onerror=()=>{if(ARTN[id]&&!id.startsWith('civ'))bad++;done()};im.src='art/'+id+'.webp'});
@@ -300,14 +300,18 @@ function paint(id,cx,fy,h,face,o){const im=ART[id];if(!im)return false;o=o||{};
   else g.drawImage(im,-w/2,-h,w,h);
   if(WH){g.globalCompositeOperation='lighter';g.globalAlpha=.7;g.drawImage(im,-w/2,-h,w,h)}
   g.restore();return true}
+const MID_MAP={bg_volt_street:'bg_mid_city',bg_spark_park:'bg_mid_city',bg_substation:'bg_mid_city',bg_mirror_hall:'bg_mid_city',bg_storm_tower:'bg_mid_city',
+  bg_foundry:'bg_mid_ind',bg_live_rail:'bg_mid_ind',bg_harbour:'bg_mid_ind',bg_power_station:'bg_mid_ind',bg_skyway:'bg_mid_sky'};
 function paintBG(id){const im=ART[id];if(!im)return false;const dh=252,dw=dh*im.width/im.height,span=Math.max(1,(L||W)-W);
   const ox=-clamp(camX/span,0,1)*(dw-W);g.drawImage(im,ox,0,dw,dh);
+  const midId=state!=='title'&&MID_MAP[id],mim=midId&&ART[midId];
+  if(mim){const mdw=dh*mim.width/mim.height,mox=-((camX*.28)%mdw);g.save();g.globalAlpha=.72;g.drawImage(mim,mox,8,mdw,dh);if(mox+mdw<W)g.drawImage(mim,mox+mdw,8,mdw,dh);g.restore()}
   const fg=g.createLinearGradient(0,150,0,GY);fg.addColorStop(0,'rgba(8,6,20,0)');fg.addColorStop(1,'rgba(8,6,20,.75)');g.fillStyle=fg;g.fillRect(0,150,W,GY-150);return true}
 /* frame display heights (game px); a missing frame falls back to the base sprite */
 const FH={volt_idle:47,volt_run1:45,volt_run2:46,volt_run3:45,volt_run4:44,volt_jump:46,volt_shoot:46,
   goon_walk1:36,goon_walk2:36,tosser_throw:36,hopper_crouch:28,hopper_leap:32,brute_walk1:66,brute_walk2:66,brute_slam:72,
   golden_fly:40,golden_throw:64,golden_dash:52,golden_kneel:46,magpie_up:46,magpie_down:42,magpie_dive:40,
-  civ_a_1:32,civ_a_2:32,civ_b_1:33,civ_b_2:33};
+  civ_a_1:32,civ_a_2:32,civ_a_3:32,civ_b_1:33,civ_b_2:33,civ_b_3:33,drone_2:26,roller_2:22,vault_open:76,cannon_fire:44};
 ['idle','run1','run2','run3','run4','jump','shoot'].forEach(k=>FH['svolt_'+k]=Math.round(FH['volt_'+k]*1.23));
 FH.volt_bike=52;FH.bike_item=20;
 const FRAMES=Object.keys(FH);
@@ -320,12 +324,12 @@ function paintE(e,x){
     case'tosser':{shadow(x+10,9,e.y+e.h);const c=e.t%e.per,thr=c>58&&c<76;return paint(thr&&ART.tosser_throw?'tosser_throw':'tosser',x+10,e.y+31,36,e.face,{fire:thr})}
     case'hopper':{const air=e.y<e.gy,c=e.t%e.per,pre=!air&&c>e.per-18;shadow(x+10,air?6:9,e.gy+30);
       const fr=air&&ART.hopper_leap?'hopper_leap':pre&&ART.hopper_crouch?'hopper_crouch':'hopper';return paint(fr,x+10,e.y+31,FH[fr]||34,e.face,{rot:air?-.12*e.face:0})}
-    case'drone':{const ok=paint('drone',x+13,e.y+22,26,-1,{hover:true,seed:e.id});
+    case'drone':{const fr=(tick&4)&&ART.drone_2?'drone_2':'drone',ok=paint(fr,x+13,e.y+22,26,-1,{hover:true,seed:e.id});
       if(!WH){g.fillStyle='rgba(220,230,255,'+(tick&2?.55:.25)+')';g.fillRect(x+3+(tick&1)*2,e.y-4,20-(tick&1)*4,1.2);
         const lg=g.createRadialGradient(x+11,e.y+19,0,x+11,e.y+19,7);lg.addColorStop(0,'rgba(255,61,90,'+(.5+.4*Math.sin(tick/4))+')');lg.addColorStop(1,'rgba(255,61,90,0)');g.fillStyle=lg;g.fillRect(x+3,e.y+11,16,16)}return ok}
     case'roller':{shadow(x+8,7);if(!WH&&tick&2){g.strokeStyle='rgba(255,225,74,.9)';g.lineWidth=1;g.beginPath();const b=hash(tick+e.id)*6.28;g.moveTo(x+8,e.y+8);g.lineTo(x+8+Math.cos(b)*13,e.y+8+Math.sin(b)*10);g.stroke()}
-      return paint('roller',x+8,e.y+18+(tick>>2&1)*.6,22,e.dir||-1,{rot:Math.sin(e.x/5)*.1})}
-    case'cit':{if(e.freed){const fr='civ_'+(e.id&1?'a':'b')+'_'+(1+((tick>>3)&1));if(!ART[fr])return false;return paint(fr,x+6,e.y+31,FH[fr],-1,{})}
+      const rfr=(e.t>>2)&1&&ART.roller_2?'roller_2':'roller';return paint(rfr,x+8,e.y+18+(tick>>2&1)*.6,22,e.dir||-1,{rot:Math.sin(e.x/5)*.1})}
+    case'cit':{if(e.freed){const pfx='civ_'+(e.id&1?'a':'b')+'_',fr=(e.vy<-.6&&ART[pfx+'3'])?pfx+'3':pfx+(1+((tick>>3)&1));if(!ART[fr])return false;return paint(fr,x+6,e.y+31,FH[fr],-1,{})}
       shadow(x+6,8,e.gy+30);
       if(!WH&&(tick+e.id*3)%9<5){g.strokeStyle='rgba(255,240,170,.9)';g.lineWidth=1;g.beginPath();let px=x+hash(tick+e.id)*12,py=e.y-4;g.moveTo(px,py);for(let i=0;i<4;i++){px=x+hash(tick*3+i+e.id)*16-2;py+=9;g.lineTo(px,py)}g.stroke()}
       return paint('citizen',x+6,e.y+35,40,(e.id&1)?1:-1,{alpha:.95})}
@@ -340,10 +344,10 @@ function paintE(e,x){
     case'magpie':{if(e.st==='tele'&&tick&4){g.fillStyle=C.hot;g.fillRect(0,GY-6,W,1)}
       const fl=(e.t/(e.st==='swoop'?3:6)|0)%2;let fr=e.st==='swoop'&&ART.magpie_dive?'magpie_dive':fl?'magpie_up':'magpie_down';if(!ART[fr])fr='magpie';
       return paint(fr,x+22,e.y+33,FH[fr]||42,e.face>0?1:-1,{rot:e.st==='swoop'?.2*(e.face>0?1:-1):0})}
-    case'tank':{shadow(x+28,28);const tele=e.st==='tele'||e.st==='charge';
-      const ok=paint('cannon',x+28+(tele&&tick&2?1:0),e.y+42,44,e.dir||-1,{rot:Math.sin(tick/3)*.008});
+    case'tank':{shadow(x+28,28);const tele=e.st==='tele'||e.st==='charge',cfr=tele&&ART.cannon_fire?'cannon_fire':'cannon';
+      const ok=paint(cfr,x+28+(tele&&tick&2?1:0),e.y+42,44,e.dir||-1,{rot:Math.sin(tick/3)*.008});
       if(tele&&!WH){const mx=(e.dir||-1)<0?x-4:x+60,mg=g.createRadialGradient(mx,e.y+8,0,mx,e.y+8,10);mg.addColorStop(0,'rgba(255,240,170,'+(tick&4?.9:.4)+')');mg.addColorStop(1,'rgba(255,200,61,0)');g.fillStyle=mg;g.fillRect(mx-10,e.y-2,20,20)}return ok}
-    case'vault':{const sh=e.shut?0:Math.sin(tick*1.3)*.6;const ok=paint('vault',x+25+sh,e.y+74,76,-1,{});
+    case'vault':{const sh=e.shut?0:Math.sin(tick*1.3)*.6,vfr=!e.shut&&ART.vault_open?'vault_open':'vault';const ok=paint(vfr,x+25+sh,e.y+74,76,-1,{});
       if(!e.shut&&!WH){g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,225,74,'+(.25+.2*Math.sin(tick/5))+')';g.fillRect(x+12,e.y+18,26,34);g.globalCompositeOperation='source-over'}return ok}
     case'press':{const stk=e.st==='stuck';if(!stk){g.fillStyle=e.st==='tele'&&tick&4?'rgba(255,61,139,.6)':'rgba(0,0,0,.3)';g.fillRect(x,GY-1,64,3)}
       R(x+27,0,10,Math.max(0,e.y-20),'#2a2c40');R(x+29,0,3,Math.max(0,e.y-20),'#6b7394');
