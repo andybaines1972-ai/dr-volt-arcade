@@ -743,7 +743,7 @@ function build(si){
 function setMode(m){MODE=m;sel=MODES.indexOf(m);hi=HI[m.id];store.set('dv_mode',m.id)}
 function newGame(){score=0;lives=MODE.lives;nextLife=MODE.life1;stage=startStageSel||0;citAll=0;freedAll=0;P.storm=0;startStage();RUN=rid();tel('start');
   if(stage===0&&PAINT&&cutsOn){state='cut';playCut('intro',()=>{state='card';cardT=0;startCardVid()})}}
-let cpReached=false,cpX=50,hitstop=0,combo=0,comboT=0,maxCam=0,afters=[];
+let hitstop=0,combo=0,comboT=0,maxCam=0,afters=[];
 function startStage(keepCP){
   build(stage);Q={fuse:0,fail:0,kills:0,t:0,res:0,fresh:0};boss=null;bossOn=false;bossDie=0;warnT=0;shake=0;flashT=0;foeAcc=0;dropT=0;dropN=0;hitstop=0;combo=0;comboT=0;afters=[];
   const sx=(keepCP&&cpReached)?cpX:50;if(!keepCP){cpReached=false;cpX=50}
