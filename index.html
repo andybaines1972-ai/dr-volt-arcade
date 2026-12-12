@@ -96,8 +96,9 @@ canvas:focus-visible{outline:2px solid var(--volt);outline-offset:-2px}
         <div><dt>Shift / C</dt><dd>dash</dd></div>
         <div><dt>Z</dt><dd>zap / hold charge</dd></div>
         <div><dt>X</dt><dd>storm</dd></div>
+        <div><dt>Q</dt><dd>bullet-time focus</dd></div>
         <div><dt>Esc / P</dt><dd>pause</dd></div>
-        <div><dt>Xbox Pad</dt><dd>A jump &middot; B dash &middot; X/RT zap &middot; Y storm</dd></div>
+        <div><dt>Xbox Pad</dt><dd>A jump &middot; B dash &middot; X/RT zap &middot; LT focus &middot; Y storm</dd></div>
       </dl>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="s" id="btn-start">START</button>
@@ -530,11 +531,11 @@ function updAchToast(){
 }
 
 /* ---------- input (Keyboard + Xbox Controller) ---------- */
-const K={left:0,right:0,up:0,down:0,jump:0,fire:0,storm:0,dash:0,back:0},JP={jump:0,fire:0,storm:0,dash:0,start:0,left:0,right:0,up:0,down:0,back:0};
-const clearJP=()=>{JP.jump=JP.fire=JP.storm=JP.dash=JP.start=JP.left=JP.right=JP.up=JP.down=JP.back=0};
+const K={left:0,right:0,up:0,down:0,jump:0,fire:0,storm:0,dash:0,focus:0,back:0},JP={jump:0,fire:0,storm:0,dash:0,focus:0,start:0,left:0,right:0,up:0,down:0,back:0};
+const clearJP=()=>{JP.jump=JP.fire=JP.storm=JP.dash=JP.focus=JP.start=JP.left=JP.right=JP.up=JP.down=JP.back=0};
 let inputMode='kb',padToast=null,padPrev={};
 const simPad={axes:[0,0,0,0],buttons:new Array(16).fill(0),connected:false};
-const MAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyC:'dash',KeyL:'dash',KeyZ:'fire',KeyJ:'fire',KeyX:'storm',KeyK:'storm',Enter:'start',Escape:'back'};
+const MAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyC:'dash',KeyL:'dash',KeyQ:'focus',KeyZ:'fire',KeyJ:'fire',KeyX:'storm',KeyK:'storm',Enter:'start',Escape:'back'};
 function press(k){if(k==='start'){JP.start=1;return}if(!K[k])JP[k]=1;K[k]=1}
 function release(k){if(k!=='start')K[k]=0}
 function rumble(ms,weak,strong){
@@ -561,6 +562,7 @@ function pollGamepad(){
     jump:b(0),
     dash:(state==='play'&&!paused&&(b(1)||b(4))),
     fire:b(2)||b(5)||b(7),
+    focus:b(6),
     storm:b(3),
     back:((state!=='play'||paused)&&b(1))||b(8),
     start:b(9)
@@ -743,12 +745,12 @@ function build(si){
 function setMode(m){MODE=m;sel=MODES.indexOf(m);hi=HI[m.id];store.set('dv_mode',m.id)}
 function newGame(){score=0;lives=MODE.lives;nextLife=MODE.life1;stage=startStageSel||0;citAll=0;freedAll=0;P.storm=0;startStage();RUN=rid();tel('start');
   if(stage===0&&PAINT&&cutsOn){state='cut';playCut('intro',()=>{state='card';cardT=0;startCardVid()})}}
-let hitstop=0,combo=0,comboT=0,maxCam=0,afters=[];
+let hitstop=0,combo=0,comboT=0,maxCam=0,afters=[],focusMeter=100,focusOn=false;
 function startStage(keepCP){
-  build(stage);Q={fuse:0,fail:0,kills:0,t:0,res:0,fresh:0};boss=null;bossOn=false;bossDie=0;warnT=0;shake=0;flashT=0;foeAcc=0;dropT=0;dropN=0;hitstop=0;combo=0;comboT=0;afters=[];
+  build(stage);Q={fuse:0,fail:0,kills:0,t:0,res:0,fresh:0};boss=null;bossOn=false;bossDie=0;warnT=0;shake=0;flashT=0;foeAcc=0;dropT=0;dropN=0;hitstop=0;combo=0;comboT=0;afters=[];focusMeter=100;focusOn=false;
   const sx=(keepCP&&cpReached)?cpX:50;if(!keepCP){cpReached=false;cpX=50}
   camX=Math.max(0,Math.min(sx-W*.38,arenaX));maxCam=camX;
-  Object.assign(P,{x:sx,y:GY-40,vx:0,vy:0,face:1,ground:true,jBuf:0,dbl:1,dash:0,dashCd:0,chg:0,hp:MODE.hp,inv:0,cool:0,power:0,bike:0,field:0,slow:0,seek:0,dead:0});
+  Object.assign(P,{x:sx,y:GY-40,vx:0,vy:0,face:1,ground:true,jBuf:0,dbl:1,wall:0,slam:0,dash:0,dashCd:0,dashVy:0,chg:0,hp:MODE.hp,inv:0,cool:0,power:0,bike:0,field:0,slow:0,seek:0,dead:0});
   safe={x:sx,y:GY-40};state='card';cardT=0;startCardVid();
 }
 function startCardVid(){if(state!=='card')return;cardVid=playCut('level_'+(stage+1),()=>{if(state==='card')state='play'})}
@@ -774,7 +776,9 @@ function free(e){e.freed=true;e.vy=-4.5;citFreed++;freedAll++;bumpCombo();add(50
 function dmg(e,n,pierce){
   if(e.dead||bossDie>0)return;
   if(e.shut&&!pierce){if(tick%6===0)pop(e.x-8,e.y-10,'CLANG',C.dim);return}
-  e.hp-=n;e.flash=5;SFX.hit();bumpCombo();
+  e.hp-=n;e.flash=5;SFX.hit();bumpCombo();focusMeter=Math.min(100,focusMeter+8);
+  pop(e.x+e.w/2-6,e.y-6,'-'+n+(n>=3?'!':''),n>=3?C.volt:C.bolt);
+  if(e.boss&&!e.p2&&e.hp>0&&e.hp<=e.max*.5){e.p2=true;hitstop=4;shake=8;pop(e.x+e.w/2-28,e.y-16,'PHASE 2!',C.hot);SFX.warn()}
   if(e.hp>0)return;
   if(e.boss){e.hp=0;bossDie=e.k==='gold'?170:110;hitstop=5;ebul.length=0;add(e.pts);SFX.boom();rumble(450,.7,1);if(e.k==='gold'){e.st='down'}}
   else{e.dead=true;Q.kills++;hitstop=Math.max(hitstop,2);add(e.pts);pop(e.x,e.y-8,''+Math.round(e.pts*MODE.mult*comboMult()),C.bolt);burst(e.x+e.w/2,e.y+e.h/2,C.gold,16);SFX.boom();charge(7*MODE.gain);
@@ -820,38 +824,56 @@ function spawnBoss(){
 /* ---------- update ---------- */
 function updPlayer(){
   const p=P;
-  if(p.dead>0){p.dead--;if(p.dead===0){lives--;if(lives<0){saveHi();tel('over');if(qualifies())startInitials(false);else{state='over';overT=600}}else{p.x=Math.max(safe.x,camX+4);p.y=safe.y;p.vy=0;p.vx=0;p.dash=0;p.hp=MODE.hp;p.inv=130}}return}
+  if(p.dead>0){p.dead--;if(p.dead===0){lives--;if(lives<0){saveHi();tel('over');if(qualifies())startInitials(false);else{state='over';overT=600}}else{p.x=Math.max(safe.x,camX+4);p.y=safe.y;p.vy=0;p.vx=0;p.dash=0;p.slam=0;p.hp=MODE.hp;p.inv=130}}return}
   if(p.inv>0)p.inv--;if(p.cool>0)p.cool--;if(p.dashCd>0)p.dashCd--;if(p.power>0)p.power--;if(p.bike>0)p.bike--;if(p.field>0)p.field--;if(p.slow>0)p.slow--;if(p.seek>0)p.seek--;
   const ax=(K.right?1:0)-(K.left?1:0);
   if(JP.dash&&p.dashCd<=0){
-    p.dash=11;p.dashCd=34;p.vy=0;if(ax)p.face=ax;p.vx=p.face*6.4;
-    burst(p.x+8,p.y+20,C.volt,10);SFX.zap();rumble(60,.3,.2);
+    if(!p.ground&&K.down){
+      p.slam=1;p.dash=0;p.dashCd=34;p.vy=8.8;p.vx*=.25;SFX.warn();
+    }else{
+      const dx=K.up&&!ax?0:(ax||p.face),dy=K.up?(ax?-4.4:-6.0):0;
+      p.dash=11;p.dashCd=34;p.slam=0;if(ax)p.face=ax;p.vx=dx*6.4;p.dashVy=dy;p.vy=dy;
+      burst(p.x+8,p.y+20,C.volt,10);SFX.zap();rumble(60,.3,.2);
+    }
   }
   if(p.dash>0){
-    p.dash--;p.vy=0;p.vx=p.face*6.4;
+    p.dash--;p.vy=p.dashVy||0;
     afters.push({x:p.x,y:p.y,face:p.face,life:10});
   }else{
     const maxSp=p.bike>0?4.2:2.6,accel=p.ground?.42:.26,decel=p.ground?.38:.12;
     if(ax){p.vx=clamp(p.vx+ax*accel,-maxSp,maxSp);p.face=ax}
     else{p.vx=Math.abs(p.vx)<=decel?0:p.vx-Math.sign(p.vx)*decel}
-    if(p.ground){p.coy=7;p.dbl=1}else if(p.coy>0)p.coy--;
+    if(p.ground){p.coy=7;p.dbl=1;p.wall=0}else if(p.coy>0)p.coy--;
     if(JP.jump)p.jBuf=6;else if(p.jBuf>0)p.jBuf--;
     if(p.jBuf>0&&p.coy>0){p.vy=-8.1;p.coy=0;p.jBuf=0;p.ground=false;burst(p.x+8,p.y+p.h,C.ink,4);SFX.jump()}
+    else if(JP.jump&&p.wall!==0&&!p.ground){
+      p.vy=-7.8;p.vx=-p.wall*3.8;p.face=-p.wall;p.dbl=1;p.jBuf=0;
+      burst(p.x+(p.wall>0?p.w:0),p.y+20,C.volt,8);SFX.jump();rumble(45,.2,.15);
+    }
     else if(JP.jump&&!p.ground&&p.coy===0&&p.dbl>0){p.vy=-7.5;p.dbl=0;p.jBuf=0;burst(p.x+8,p.y+p.h,C.volt,10);SFX.jump();rumble(40,.15,.1)}
     if(!K.jump&&p.vy<-3.2)p.vy=-3.2;
-    p.vy=Math.min(9,p.vy+.42);
+    p.vy=Math.min(p.slam?10:9,p.vy+.42);
+    if(p.wall!==0&&!p.ground&&p.vy>1.35){p.vy=1.35;if(tick%4===0)parts.push({x:p.x+(p.wall>0?p.w:0),y:p.y+22,vx:-p.wall*.6,vy:-.4,life:10,col:C.volt})}
   }
   p.x+=p.vx+windV;
-  const minX=bossOn?arenaX:Math.max(0,maxCam-140);
-  p.x=clamp(p.x,minX,(bossOn?arenaX+W:L)-p.w);
-  for(const s of solids){if(overlap(p,s)&&p.y+p.h>s.y+4){if(p.vx>0)p.x=s.x-p.w;else if(p.vx<0)p.x=s.x+s.w}}
+  const minX=bossOn?arenaX:Math.max(0,maxCam-140),maxX=(bossOn?arenaX+W:L)-p.w;
+  p.wall=0;
+  if(!p.ground&&p.x<=minX+1&&ax<0)p.wall=-1;
+  if(!p.ground&&p.x>=maxX-1&&ax>0)p.wall=1;
+  p.x=clamp(p.x,minX,maxX);
+  for(const s of solids){if(overlap(p,s)&&p.y+p.h>s.y+4){if(p.vx>0){p.x=s.x-p.w;if(!p.ground&&ax>0)p.wall=1}else if(p.vx<0){p.x=s.x+s.w;if(!p.ground&&ax<0)p.wall=-1}}}
   const pb=p.y+p.h,wasG=p.ground;p.y+=p.vy;p.ground=false;
   if(p.vy>=0){
     for(let i=0;i<solids.length+plats.length;i++){const q=i<solids.length?solids[i]:plats[i-solids.length];
-      if(p.x+p.w>q.x&&p.x<q.x+q.w&&pb<=q.y+.01&&p.y+p.h>=q.y){p.y=q.y-p.h;p.vy=0;p.ground=true;if(!wasG)burst(p.x+8,p.y+p.h,C.ink,4);
+      if(p.x+p.w>q.x&&p.x<q.x+q.w&&pb<=q.y+.01&&p.y+p.h>=q.y){p.y=q.y-p.h;p.vy=0;p.ground=true;
+        if(p.slam){
+          p.slam=0;shake=7;hitstop=3;SFX.boom();rumble(140,.6,.8);
+          burst(p.x+8,p.y+p.h,C.volt,18);pop(p.x-10,p.y-14,'SLAM!',C.volt);
+          for(const e of ens){if(!e.dead&&isFoe(e)&&Math.abs((e.x+e.w/2)-(p.x+p.w/2))<52&&Math.abs((e.y+e.h/2)-(p.y+p.h))<44)dmg(e,3,false)}
+        }else if(!wasG)burst(p.x+8,p.y+p.h,C.ink,4);
         if(i<solids.length&&p.x>q.x+10&&p.x+p.w<q.x+q.w-10)safe={x:p.x,y:p.y}}}
   }
-  if(p.y>H+30){SFX.hurt();if(qIs('nofall'))qFail();if(MODE.pitKills){pop(camX+W/2-56,H-40,'NO MERCY!',C.hot);die()}else{p.hp--;if(p.hp<=0){die()}else{p.x=Math.max(safe.x,camX+4);p.y=safe.y;p.vy=0;p.vx=0;p.dash=0;p.inv=100}}}
+  if(p.y>H+30){p.slam=0;SFX.hurt();if(qIs('nofall'))qFail();if(MODE.pitKills){pop(camX+W/2-56,H-40,'NO MERCY!',C.hot);die()}else{p.hp--;if(p.hp<=0){die()}else{p.x=Math.max(safe.x,camX+4);p.y=safe.y;p.vy=0;p.vx=0;p.dash=0;p.inv=100}}}
   const fireShot=(mega)=>{
     const aimX=K.up?(ax?p.face*.75:0):p.face,aimY=K.up?(ax?-.65:-1):0;
     const sp=mega?9.5:7.4,bx=aimX===0?p.x+6:(p.face>0?p.x+p.w+2:p.x-(mega?26:16)),by=K.up?p.y+2:p.y+14,sk=p.seek>0;
@@ -1069,6 +1091,8 @@ function update(){
   music();
   if(hitstop>0){hitstop--;return}
   if(comboT>0){comboT--;if(comboT===0)combo=0}
+  focusOn=!!(K.focus&&focusMeter>1);
+  if(focusOn)focusMeter=Math.max(0,focusMeter-.9);else focusMeter=Math.min(100,focusMeter+.25);
   Q.t++;if(qIs('speed')&&Q.t===qLimit(stage)*60+1)qFail();
   windV=0;if(STAGES[stage].wind){const c=tick%520;if(c<150)windV=(((tick/520)|0)&1?1:-1)*.55*Math.min(1,c/20,(150-c)/20)}
   updPlayer();
@@ -1080,8 +1104,8 @@ function update(){
   }
   if(warnT>0)warnT--;
   arenaDrops();
-  /* enemy clock: the mode sets the pace and the pocket watch halves it; whole steps only, so every rule still runs as written */
-  foeAcc+=MODE.foe*(P.slow>0?.5:1);let steps=0;while(foeAcc>=1){foeAcc-=1;steps++}
+  /* enemy clock: the mode sets the pace, pocket watch halves it, and Volt Focus slows to 0.45x */
+  foeAcc+=MODE.foe*(P.slow>0?.5:1)*(focusOn?.45:1);let steps=0;while(foeAcc>=1){foeAcc-=1;steps++}
   for(const e of ens){
     if(e.dead)continue;
     if(e.x<camX-90&&!e.boss){e.dead=true;continue}
@@ -1329,7 +1353,7 @@ function drawWorld(){
     g.stroke();
   }
   if(windV&&state==='play'){g.fillStyle='rgba(230,240,255,'+Math.abs(windV*.7)+')';for(let i=0;i<34;i++){const x=((hash(i+1100)*W+tick*windV*14)%W+W)%W,y=hash(i+1200)*GY;g.fillRect(x|0,y|0,10+(i%3)*6,1)}}
-  if(P.slow>0&&state==='play'){g.fillStyle='rgba(120,150,255,'+(P.slow<120&&tick&8?.04:.1)+')';g.fillRect(0,0,W,H)}
+  if((P.slow>0||focusOn)&&state==='play'){g.fillStyle=focusOn?'rgba(53,224,255,.11)':'rgba(120,150,255,'+(P.slow<120&&tick&8?.04:.1)+')';g.fillRect(0,0,W,H)}
   for(const q of pops)otxt(q.s,q.x-camX,q.y,q.col);
   if(S.th===2&&state!=='title'){g.fillStyle='rgba(170,200,255,.3)';for(let i=0;i<46;i++){const x=(hash(i+700)*W+tick*2.2+camX*-.6)%W,y=(hash(i+800)*H+tick*6)%H;g.fillRect((x+W)%W,y,1,6)}}
   if(flashT>0){
@@ -1473,6 +1497,8 @@ function drawP(){
     if(tick&1)parts.push({x:P.x+(p.face>0?-6:22),y:p.y+40,vx:-p.face*1.2,vy:-.3,life:10,col:'#c77dff'})}
   else if(p.bike>0){if(XP){me(x,p.y-4,p.face,1,{air:true,run:true,fire:K.fire});if(tick&1)parts.push({x:P.x+(p.face>0?-2:16),y:p.y+34,vx:-p.face*1.5,vy:-.4,life:12,col:C.hot})}else{hero(x,p.y-6,p.face,1,VOLT,{air:true,fire:K.fire});if(p.bike>90||tick&4)pickup('bike',x-5,p.y+24)}}
   else me(x,p.y,p.face,1,{run:p.ground&&p.vx!==0,ph:tick*.36,air:!p.ground,fire:!!K.fire||p.cool>5});
+  if(K.up&&state==='play'){const ax2=(K.right?1:0)-(K.left?1:0),rx=x+8+(ax2?p.face*24:0),ry=p.y+(ax2?-12:-24);
+    g.strokeStyle='rgba(53,224,255,.85)';g.lineWidth=1.2;g.beginPath();g.arc(rx,ry,5,0,7);g.moveTo(rx-7,ry);g.lineTo(rx+7,ry);g.moveTo(rx,ry-7);g.lineTo(rx,ry+7);g.stroke()}
   if(P.chg>=16){const hx=x+(p.face>0?18:-2),hy=p.y+16,r=3+(P.chg>=30?4:2)*(tick&2?1.2:.8);
     g.save();g.globalCompositeOperation='lighter';g.fillStyle=P.chg>=30?'rgba(53,224,255,.75)':'rgba(255,225,74,.45)';
     g.beginPath();g.arc(hx,hy,r,0,7);g.fill();g.restore()}
@@ -1491,9 +1517,10 @@ function drawHUD(){
   if(full&&tick&16)otxt(inputMode==='pad'?'PRESS Y!':'PRESS X!',sx+134,21,C.bolt);
   // Dash cooldown + Stage progress + Combo badge
   const dx=sx+45;
-  otxt('DASH',sx,34,pDashCol());
-  function pDashCol(){return P.dashCd<=0?C.volt:C.dim}
+  otxt('DASH',sx,34,P.dashCd<=0?C.volt:C.dim);
   g.fillStyle='#0a0818';g.fillRect(dx,34,42,6);g.fillStyle=P.dashCd<=0?C.volt:'#4a527a';g.fillRect(dx+1,35,40*(1-P.dashCd/34),4);
+  otxt('FOCUS',sx,44,focusOn?C.bolt:C.dim);
+  g.fillStyle='#0a0818';g.fillRect(dx,44,42,6);g.fillStyle=focusOn?C.bolt:'#35e0ff';g.fillRect(dx+1,45,40*(focusMeter/100),4);
   if(combo>=2)otxt('x'+comboMult().toFixed(1)+' COMBO ('+combo+')',dx+48,34,combo>=10?C.hot:C.bolt);
   if(L>W&&!bossOn){const pr=clamp(P.x/arenaX,0,1);g.fillStyle='rgba(10,8,24,.8)';g.fillRect(W/2-46,20,92,4);g.fillStyle=C.volt;g.fillRect(W/2-45,21,90*pr,2);g.fillStyle=C.hot;g.fillRect(W/2+44,19,4,6)}
   otxt(citFreed+'/'+citN+' FREED',W-6,21,C.gold,8,'right');
@@ -1703,7 +1730,7 @@ window.DV={
   get ens(){return ens},get Q(){return Q},QLOG,qText,qLimit,get plats(){return plats},
   qReset(){QLOG.fill(0);store.set('dv_quests','')},
   NET,get TOP(){return TOP},set TOP(v){TOP=v},loadTop,get ini(){return ini},get iniPos(){return iniPos},PID,
-  info(){return{state,stage,score,lives,hp:P.hp,x:Math.round(P.x),y:Math.round(P.y),cam:Math.round(camX),ens:ens.length,boss:boss?boss.hp:null,bossOn,storm:P.storm,L,arenaX,mode:MODE.id,field:P.field,slow:P.slow,seek:P.seek,power:P.power,bossMax:boss?boss.max:null,stun:boss?boss.stun:0,paused,pauseSel,inputMode,unlockedStage,ach:[...ACH],dbl:P.dbl,dash:P.dash,dashCd:P.dashCd,chg:P.chg,combo,hitstop}},
+  info(){return{state,stage,score,lives,hp:P.hp,x:Math.round(P.x),y:Math.round(P.y),cam:Math.round(camX),ens:ens.length,boss:boss?boss.hp:null,bossOn,storm:P.storm,L,arenaX,mode:MODE.id,field:P.field,slow:P.slow,seek:P.seek,power:P.power,bossMax:boss?boss.max:null,stun:boss?boss.stun:0,paused,pauseSel,inputMode,unlockedStage,ach:[...ACH],dbl:P.dbl,dash:P.dash,dashCd:P.dashCd,chg:P.chg,wall:P.wall,slam:P.slam,focusMeter:Math.round(focusMeter),focusOn,combo,hitstop}},
   P,K,press,release,simPad,togglePauseMenu,getAchievements:()=>[...ACH],unlockAch,
   get unlockedStage(){return unlockedStage},set unlockedStage(v){unlockedStage=v},
   get startStageSel(){return startStageSel},set startStageSel(v){startStageSel=v}
