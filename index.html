@@ -1076,7 +1076,7 @@ function update(){
   if(!bossOn){
     const tc=clamp(P.x-W*.36+P.face*36,Math.max(0,maxCam-140),arenaX);
     camX+=(tc-camX)*.14;maxCam=Math.max(maxCam,camX);
-    if(camX>=arenaX-2){camX=arenaX;spawnBoss()}
+    if(camX>=arenaX-4){camX=arenaX;spawnBoss()}
   }
   if(warnT>0)warnT--;
   arenaDrops();
